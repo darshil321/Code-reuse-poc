@@ -5,8 +5,8 @@ others_*: the same question asked by somebody working on another project, search
 "with the right function taken out": the label when the answer does not exist any more. Some of the "strong" ones are another function
 that does the same job (extractTextFromReactNode for getNodeText).
 
-The test questions were run twice. org_test: the first run, code as in frozen_before_test_v3.txt. org_test2: after a code review found
-defects, code as in code_at_last_test_run_v3.txt. No weight was changed for either, and nothing was changed because of the first run's
+The test questions were run twice. org_test: the first run, code as in frozen_before_test.txt. org_test2: after a code review found
+defects, code as in code_at_last_test_run.txt. No weight was changed for either, and nothing was changed because of the first run's
 scores. The README gives the second run.
 
 TEST, 38 questions
@@ -54,7 +54,7 @@ org_test2                     17      22      25      26      31      36   0.534
   with the right function taken out: strong 3, likely 7, weak 28
 top5 change org_test to org_test2: +0 (95% interval +0 to +0)
 
-TEST, each project loaded alone, final code (final_v2 is the code of search_scores_v2.txt)
+TEST, each project loaded alone, final code (final_v2 is the code of ../second_version/search_scores.txt)
 test, todo_only, 38 questions
                             top1    top3    top5   top10   top50  top200     MRR   sec
 final_v2                       6      13      15      17      19      25   0.268  6.21

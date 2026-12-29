@@ -56,7 +56,7 @@ semantic, names                           3      3      3      4     10  0.095
 everything merged                         4     13     13     16     19  0.218
 
 After the freeze
-Weights were frozen before the test questions were run (frozen_before_test_v2.txt).
+Weights were frozen before the test questions were run (frozen_before_test.txt).
 Files still identical: bm25.py, ranking.py, questions/blind_terms.json, questions/practice.json, questions/questions.csv
 Files changed later, for bugs and wording: text.py, search.py, finder.py, models.py, source.py, build_vectors.py, tests/benchmark.py
 Ranks that differ between the frozen run and the final code: 0 of 76 on test, 0 of 128 on practice.

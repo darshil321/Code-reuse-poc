@@ -16,5 +16,5 @@ repos/
 
 # Names client projects, their files and commits, or internal plans: stays inside DevX
 questions/devx.json
-results/*_v4_devx.*
+results/**/*devx*
 PLAN.md

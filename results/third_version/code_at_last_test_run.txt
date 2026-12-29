@@ -1,5 +1,5 @@
 Code of the second and last run on the 38 test questions, 25 December 2026. Written right after that run; no code file changed after it began.
-Changed since frozen_before_test_v3.txt because a code review found defects, not because of the scores: names now count stop words
+Changed since frozen_before_test.txt because a code review found defects, not because of the scores: names now count stop words
 (isEmpty is not isNotEmpty), same-named functions elsewhere count as the same only when their code is alike, Vue, Svelte and notebook functions are really stored.
 Later, one sentence that client.py prints for a weak match was reworded. That does not touch the search.
 1cd142718acc0fc16fc1039cffe29d969a5584740eb11a408e55bee87edfac98  ranking.py

@@ -40,7 +40,7 @@ The 7 with the lock include one to-do (k82) where the exact answer can't be impo
 1. **Find.** `potion-code-16M-v2`, a small model trained to match requests with code, gives each function two vectors: one for its name, comment and signature, one for its comment and body. They are computed once, when the repo is indexed. This is still an average of word vectors, so it does not see word order.
 2. **Re-order.** `gte-reranker-modernbert-base` reads the request and a candidate together, word order included, and re-orders the first 10 results (20 when there is only the to-do text).
 
-Both models run on your machine. Names, words, code words, users, tests and nearness still count, and every signal is one ranked list in the same merge (`code/ranking.py`).
+Both models run on your machine. Names, words, code words, users, tests and nearness still count, and every signal is one ranked list in the same merge (`code/search/ranking/`).
 
 On 64 practice questions, meaning alone from the to-do text put the right function in the top 5 for 25, up from 5 with the old vectors.
 
@@ -203,7 +203,7 @@ Taken over from it: vectors trained on code, computed when indexing; database in
 ## What to fix first
 
 1. **Lock before writing.** This moved reuse from 2 to 7 of 10, more than any search change would.
-2. **Make the lock cover the main job.** `check.py` now refuses more than 30 new lines around one locked call unless there is a reason. It flags gr3 and kb6. This was added after this agent test.
+2. **Make the lock cover the main job.** The check now refuses more than 30 new lines around one locked call unless there is a reason. It flags gr3 and kb6. This was added after this agent test.
 3. **Ask in general words.** Make names and phrases required, as the runner and the MCP tool do.
 4. **Write one line per exported function,** starting with those that have no comment. This is the largest search gain not yet built.
 5. **Use exact links where you can,** and drop name-only guesses from ranking.
@@ -287,25 +287,46 @@ With 13 projects and 342,000 functions loaded, about what 300 such projects woul
 
 `graph.py list` shows how far each index is behind its repo and which projects are private. Indexes and models are kept next to the code; set `CODE_GRAPH_HOME` and `CODE_GRAPH_MODELS` to keep them elsewhere. The server listens on port 8765 of this machine only; `CODE_INDEX_PORT` changes it, for the server and for the tools that call it.
 
-**Exact links, optional.** For TypeScript run `scip_tsconfig.py`, then `scip-typescript`, `scip_dump.mjs` and `exact_scip.py`. **Postgres:** run `schema_postgres.sql`, then `to_postgres.py`.
+**Exact links, optional.** For TypeScript run `python3 -m optional.scip_tsconfig`, then `scip-typescript`, `optional/scip_dump.mjs` and `python3 -m optional.exact_scip`. **Postgres:** run `optional/schema_postgres.sql`, then `python3 -m optional.to_postgres`. All from `code/`.
 
 ## Check it
 
 ```
 python3 -m pip install pytest coverage
-python3 -m pytest tests/unit
-python3 tests/benchmark.py run --repo sentry --split dev --out /tmp/ranks/new
-python3 tests/benchmark.py report /tmp/ranks/new
+python3 -m pytest code
+python3 benchmark/run.py --repo sentry --split dev --out /tmp/ranks/new
+python3 benchmark/report.py /tmp/ranks/new
 ```
 
-The 280 unit tests take about 65 seconds and cover 96% of the code, without the optional exact-link and Postgres scripts. They need the models. The benchmark needs the repo indexed at the commit named in `questions.csv`. Set weights on `dev` and `practice` only, and score `test` once at the end.
+The 380 tests take about three minutes. Only two of them need the models, and are skipped without them. The benchmark needs the repo indexed at the commit named in `questions.csv`. Set weights on `dev` and `practice` only, and score `test` once at the end.
+
+**House rules.** No file has more than 80 lines and no folder more than 10 files; a test fails otherwise. A file reads from top to bottom: a function stands above the smaller ones it calls. Only a few files that hold small helpers for the whole tool have the most basic one first. The tests of a folder are in its own `tests/`.
 
 ## What is in the folder
 
-- `code/`: the graph, search, MCP server, runner, diff check and hook. The search is `finder.py` (one question, start to end), `ranking.py` (all weights and the label), `search.py` (all projects as one index), `project.py` (one project on disk) and `models.py` (the two models). `scan.py`, `build_db.py` and `build_vectors.py` make an index, `imports.py` finds the file an import means, `languages.py` holds one entry per added language. `fleet.py` finds and fetches the projects, `watch.py` keeps looking, `private.py` knows which are private, `processes.py` makes sure that nothing started here hangs or stays behind.
+The programs you start are directly in `code/`: `graph.py` (index and keep up to date), `server.py`, `find_existing.py`, `mcp_server.py`, `todo.py` and `hook.py`. `step.py` is started by `graph.py`. Each is short and calls the folders below, which are listed in the order in which a repo goes through them.
+
+| Folder in `code/` | What it does |
+| --- | --- |
+| `commands/` | what `graph.py` does, one file per command; `upkeep/` looks for new commits and indexes only what changed |
+| `projects/` | the git repos outside this tool: finding, naming and copying them, asking git and GitHub |
+| `settings/` | what is remembered between runs: which repos are known, which are private, which version made an index |
+| `parse/` | from the text of a file to its functions, imports and calls; `scan/` does that for a repo |
+| `link/` | from an import to the file it means |
+| `indexing/` | from a scan to the database (`inventory/`, `links/`) and the vectors (`vectors/`) |
+| `indexed/` | one indexed project as it lies on disk |
+| `meaning/` | the two small models |
+| `search/` | from a request to a short list of functions; `finder.py` is one question from start to end, `ranking/` has all weights and the label |
+| `bring/` | bring code of one project into another, with all it needs |
+| `agent/` | what a coding agent uses: `server/`, `mcp/`, `todo/`, `check/`, and the `texts/` it reads |
+| `optional/` | exact links and Postgres |
+| `testing/` | small repos and stand-ins that all tests share |
+
+Next to `code/`:
+
+- `benchmark/`: scores the search that ships on questions with known answers.
 - `questions/questions.csv`: the 50 questions with their answers and the commit each came from. 12 were used to set the weights, 38 only to score.
 - `questions/blind_terms.json`: search terms for those 50, written by an agent that saw neither the repo nor the answer.
 - `questions/practice.json`: 64 written questions, only for setting weights.
 - `questions/devx.json`: 97 questions from the history of 5 DevX projects. They quote client code, so they are kept inside DevX and are not in the git repository.
-- `results/`: files ending in `_v2` are the rebuilt search. `_v3` is the search over many projects, `_v4_devx` the DevX questions (not in the git repository, they name client projects). The others are from 22 December: rank per question, search scores, what each agent wrote, the to-do store after both sessions.
-- `tests/unit/` and `tests/benchmark.py`: the tests and the scoring of the search that ships. The other scripts in `tests/` belong to the first version. They are kept for reference and use that version's code and folder paths.
+- `results/`: rank per question and search scores. `first_version/` is from 22 December, with what each agent wrote and the to-do store after both sessions; `second_version/` is the rebuilt search; `third_version/` is the search over many projects. Results on the DevX questions are not in the git repository, because they name client projects.
