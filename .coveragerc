@@ -3,8 +3,9 @@ source = code
 concurrency = multiprocessing,thread
 patch = subprocess
 parallel = true
-# optional tools that need scip-typescript or a Postgres server
+# optional tools that need scip-typescript or a Postgres server; the tests themselves
 omit =
-    */exact_scip.py
-    */scip_tsconfig.py
-    */to_postgres.py
+    */optional/*
+    */tests/*
+    */testing/*
+    */conftest.py

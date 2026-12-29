@@ -1,9 +1,11 @@
 #!/usr/bin/env python3
 """find_existing.py REPO "what you need" [--file path/you/are/editing] [--names a,b,c] [--phrases "x|y"] [--draft-file f] [-k 8]   |   find_existing.py REPO --show path#name"""
+
 import argparse
 import sys
 
-import client
+from agent import client
+from agent.texts.search import find_everywhere
 
 
 def main():
@@ -22,13 +24,18 @@ def main():
         for row in client.call("show", repo=args.repo, symbol=args.show):
             print(f"{row['path']}:{row['line']}\n{row['code']}")
         return
-    print(client.find(
-        args.repo, todo=args.todo, file=args.file, k=args.k,
-        names=[name for name in args.names.split(",") if name],
-        phrases=[phrase for phrase in args.phrases.split("|") if phrase],
-        draft=args.draft_file.read() if args.draft_file else "",
-        hide=[pair.split("#") for pair in args.hide.split(",") if pair],
-    ))
+    print(
+        find_everywhere(
+            args.repo,
+            todo=args.todo,
+            file=args.file,
+            k=args.k,
+            names=[name for name in args.names.split(",") if name],
+            phrases=[phrase for phrase in args.phrases.split("|") if phrase],
+            draft=args.draft_file.read() if args.draft_file else "",
+            hide=[pair.split("#") for pair in args.hide.split(",") if pair],
+        )
+    )
 
 
 if __name__ == "__main__":

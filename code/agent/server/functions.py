@@ -1,0 +1,26 @@
+"""The questions that the server answers."""
+
+import threading
+
+from meaning import reranking
+from search.finder import Finder
+
+_finder = None
+_finder_lock = threading.Lock()
+
+
+def finder():
+    global _finder
+    with _finder_lock:
+        if _finder is None:
+            _finder = Finder(reranker=reranking.load_reranker())
+        return _finder
+
+
+FUNCTIONS = {
+    "find": lambda repo, todo, **options: finder().find(repo, todo, **options),
+    "near_copy": lambda repo, src, lang, **options: finder().near_copy(repo, src, lang, **options),
+    "show": lambda repo, symbol: finder().show(repo, symbol),
+    "take": lambda repo, project, symbol, **options: finder().take(repo, project, symbol, **options),
+    "status": lambda repo: finder().status(repo),
+}
