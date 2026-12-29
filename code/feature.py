@@ -103,6 +103,8 @@ def _tokens(path, code):
         if node.type == "comment":
             continue
         if node.children and node.type not in WHOLE:
+            if node.type.endswith("_statement") and node.type != "export_statement":
+                found.append(node.type)  # after a bare `return` the next line is a statement of its own
             waiting.extend(reversed(node.children))
             continue
         text = node.text.decode("utf8", "replace")

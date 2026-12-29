@@ -168,6 +168,7 @@ def test_a_vue_component_comes_with_template_and_styles():
     ("export const h = () => fetch('https://old.example/api')\n", "export const h = () => fetch('https://new.example/pay')\n"),
     ("import { U } from './u'\nexport const h = () => U\n", "import { U } from './v'\nexport const h = () => U\n"),
     ("import { U } from 'one'\nexport const h = () => U\n", "import { U } from 'two'\nexport const h = () => U\n"),
+    ("export function h() {\n  return\n  1\n}\n", "export function h() {\n  return 1\n}\n"),
 ])
 def test_nearly_the_same_is_not_the_same(there, here):
     old = {"a/x.ts": "import { h } from './h'\nexport const x = () => h\n", "a/h.ts": there, "a/u.ts": "export const U = 1\n"}
