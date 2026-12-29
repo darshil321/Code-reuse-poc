@@ -8,7 +8,6 @@ from search.loading import LoadedProjects
 from search.near_copy import near_copies
 from search.rank import rank
 from search.signals import Question
-from settings import conf
 
 MAX_RESULTS = 200
 IMPORT_LINES = 5  # results of the own project that say how to import them
@@ -29,7 +28,7 @@ class Finder(LoadedProjects):
         index, in_own_project = self.index(repo), scope == "project"
         question = Question(todo, _not_blank(names), _not_blank(phrases), draft)
         hidden = [tuple(symbol) if len(symbol) == 3 else (repo, *symbol) for symbol in hide]
-        allowed = index.allowed([repo] if in_own_project else _others(index, repo), hidden, lang or family_of(file))
+        allowed = index.allowed([repo] if in_own_project else index.others(repo), hidden, lang or family_of(file))
         near = file if in_own_project else ""  # the same folder name in another project means nothing
         ranked, confidence = rank(index, self.reranker, question, near, allowed)
         results = [
@@ -42,17 +41,20 @@ class Finder(LoadedProjects):
         return near_copies(self.index(repo), repo, src, lang, **options)
 
     def show(self, repo, symbol):
-        path, _, name = symbol.partition("#")
         index = self.index(repo)
         source = index.projects[repo].source
-        return [{**row, "code": source.code(row)} for row in index.lookup(repo, path, name.split(".")[-1])]
+        return [{**row, "code": source.code(row)} for row in index.lookup(repo, symbol)]
+
+    def who_uses(self, repo, symbol, project=None, depth=1):
+        """What calls or imports path#name of a project, directly or through at most `depth` steps, nearest first."""
+        index = self.index(repo)
+        owner = _open_to(index, repo, project or repo)
+        return [use for row in index.lookup(owner.name, symbol) for use in owner.uses_of(row["id"], depth)]
 
     def take(self, repo, project, symbol, **options):
         """Code of any project that may be used in `repo`; see bring/taking.py."""
         index = self.index(repo)
-        if project != repo and project not in _others(index, repo):
-            raise LookupError(f"{project!r} is not a project whose code can be used here")
-        return take(index, repo, project, symbol, **options)
+        return take(index, repo, _open_to(index, repo, project).name, symbol, **options)
 
     def status(self, repo):
         index = self.index(repo)
@@ -60,9 +62,9 @@ class Finder(LoadedProjects):
         return {
             "repo": repo,
             "indexed_commit": project.sha,
-            "commits_behind": project.source.commits_behind(),
+            "commits_behind": project.at_hand.commits_behind() if project.at_hand else None,
             "reranker": self.reranker is not None,
-            "functions": len(project.rows),
+            "functions": project.functions,
             "projects": len(index.projects),
         }
 
@@ -71,7 +73,7 @@ def _not_blank(texts):
     return [text for text in texts if text.strip()]
 
 
-def _others(index, repo):
-    """The projects whose code may be shown to somebody working on `repo`."""
-    hidden = conf.private() | conf.copies(repo)
-    return [name for name in index.projects if name not in hidden]
+def _open_to(index, repo, project):
+    if project != repo and project not in index.others(repo):
+        raise LookupError(f"{project!r} is not a project whose code can be used here")
+    return index.projects[project]

@@ -4,8 +4,8 @@ from collections import Counter
 
 import numpy as np
 
-from indexed.counts import Counts, count_words
-from indexed.text import tokens
+from indexed.words.counts import Counts, count_words
+from indexed.words.text import tokens
 
 FIELD_WEIGHTS = {"name": 3, "doc": 1.5, "parent": 1, "signature": 0.7, "path": 0.7}
 DOC_CHARS = 600

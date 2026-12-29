@@ -2,7 +2,7 @@
 
 import pytest
 
-from indexed.text import name_key, tokens, words
+from indexed.words.text import name_key, tokens, words
 
 
 @pytest.mark.parametrize(

@@ -9,6 +9,9 @@ from agent.mcp.finding import find_existing
 from agent.mcp.tool_list import TOOLS
 from agent.mcp.workplace import committed, here, top_folder
 from agent.texts.pieces import along_code, offer, taken
+from agent.texts.uses import used_in
+
+MOST_STEPS = 4
 
 
 class Session:
@@ -39,6 +42,11 @@ class Session:
             )
         self.seen.add((project, symbol))
         return taken(piece) if project == repo else f"{taken(piece)}{along_code(piece)}\n{offer(piece)}"
+
+    def who_uses(self, repo, symbol, project=None, steps=1):
+        depth = min(max(int(steps), 1), MOST_STEPS)
+        found = client.call("who_uses", repo=repo, project=project, symbol=symbol, depth=depth)
+        return used_in(symbol, found)
 
     def check_file(self, repo, path, must_call=None):
         root = top_folder()

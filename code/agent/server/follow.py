@@ -42,7 +42,8 @@ def last_change():
 def load_projects():
     """Load everything graph.py has indexed. A project that cannot be loaded does not stop the others."""
     names = conf.load().get("preload", [])
-    problems = functions.finder().load(names)
+    finder = functions.finder()
+    problems = finder.load(names)
     for name, problem in problems.items():
         print("NOT loaded", name, "-", problem, flush=True)
-    print("projects loaded:", len(names) - len(problems), flush=True)
+    print("projects loaded:", finder.ready(), flush=True)

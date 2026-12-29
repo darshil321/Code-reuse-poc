@@ -4,7 +4,7 @@ from collections import Counter
 
 import numpy as np
 
-from indexed.counts import count_words, join
+from indexed.words.counts import count_words, join
 from search.bm25 import BM25
 
 

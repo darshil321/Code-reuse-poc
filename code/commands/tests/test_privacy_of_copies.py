@@ -7,7 +7,7 @@ import pytest
 from commands.add import add
 from commands.privacy import set_private
 from commands.upkeep.sync import sync
-from search.finder import _others
+from search.index import Index
 from settings import conf
 from testing.repos import run_git, write
 from testing.sample_repos.small_repos import ONE_FUNCTION, SECRET, shown, small_repo
@@ -25,9 +25,9 @@ def test_a_private_project_does_not_come_back_through_a_second_clone(register_on
     add(str(second), "again")
     assert shown() == {"open"}
     index = SimpleNamespace(projects=["secret", "again", "open"])
-    assert _others(index, "open") == [] and _others(index, "secret") == ["open"]
+    assert Index.others(index, "open") == [] and Index.others(index, "secret") == ["open"]
     set_private("again", False)
-    assert shown() == {"secret", "again", "open"} and _others(index, "secret") == [
+    assert shown() == {"secret", "again", "open"} and Index.others(index, "secret") == [
         "open"
     ]  # its own copy is not another project
 

@@ -35,6 +35,7 @@ def test_mcp_conversation(run, shop, work_file):
         "find_existing",
         "bring_here",
         "show_existing",
+        "who_uses",
         "check_file",
     ]
     assert "bring_here" in hello["result"]["instructions"]

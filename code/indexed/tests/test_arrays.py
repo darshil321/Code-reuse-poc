@@ -7,7 +7,7 @@ import pytest
 
 from indexed import arrays, project
 from indexed.arrays import IndexOutdated, load_arrays
-from indexed.word_arrays import word_arrays
+from indexed.words.word_arrays import word_arrays
 from testing.stand_ins.fake_embedder import FakeEmbedder
 
 

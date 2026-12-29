@@ -4,18 +4,27 @@ import contextlib
 import os
 import subprocess
 
+from agent import client
 from bring.pieces.kinds import is_script
 from bring.whole_feature import digest
 from projects.discover import project_at
+from projects.origin import origin
 
 MOST_BYTES = 1_000_000
 
 
 def here():
-    name = project_at(os.getcwd())
+    name = project_at(os.getcwd()) or _known_to_the_server()
     if not name:
         raise ValueError("this folder is not an indexed project: pass repo, or index it with graph.py add")
     return name
+
+
+def _known_to_the_server():
+    """The project may be in the shared index, which only the server can see."""
+    with contextlib.suppress(ValueError, client.ServerError):
+        return client.call("named", origin=origin(top_folder()))
+    return None
 
 
 def top_folder():

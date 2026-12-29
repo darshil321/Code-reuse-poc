@@ -4,10 +4,12 @@ from collections import defaultdict
 
 import numpy as np
 
-from indexed.counts import join
-from indexed.text import name_key
-from parse.scripts.names import file_name
+from indexed.words.counts import join
+from indexed.words.text import name_key
+from search import signals
 from search.bm25 import BM25
+from search.examples import meant_by
+from settings import conf
 
 TWIN_SIMILARITY = 0.7
 
@@ -35,6 +37,18 @@ class Index:
         empty = np.zeros((0, self.embedder.size), np.float32)
         return np.concatenate([empty, *(part[side].astype(np.float32) for part in arrays)])
 
+    def ranked_lists(self, question, allowed):
+        return signals.ranked_lists(self, question, allowed)
+
+    def by_code(self, code, allowed):
+        """Functions that use the same identifiers as a piece of code."""
+        return signals.by_code(self, code, allowed)
+
+    def others(self, repo):
+        """The projects whose code may be shown to somebody working on `repo`."""
+        hidden = conf.private() | conf.copies(repo)
+        return [name for name in self.projects if name not in hidden]
+
     def allowed(self, projects, hide=(), language=None):
         """Which rows may be returned. hide: (project, path, name) of functions to leave out."""
         mask = np.isin(self._project, [self._place[name] for name in projects])
@@ -43,20 +57,14 @@ class Index:
         mask[[i for symbol in hide for i in self._by_symbol.get(symbol, ())]] = False
         return mask
 
-    def lookup(self, project, path, name):
-        return [self.rows[i] for i in self._by_symbol.get((project, path, name), ())]
+    def lookup(self, project, symbol):
+        """The functions that path#name or path#Class.name means."""
+        path, _, name = symbol.partition("#")
+        return [self.rows[i] for i in self._by_symbol.get((project, path, name.split(".")[-1]), ())]
 
     def exported(self, project, name, module=""):
         """path#name of what `project` exports as `name`; the one in the file that `module` ends with comes first."""
-        end = module.rstrip("/").split("/")[-1]
-
-        def is_meant(row):
-            is_default = name == "default" and end and file_name(row["path"]) == end
-            return row["exported"] and not row["in_test_dir"] and (row["name"] == name or is_default)
-
-        found = [row for row in self.projects[project].rows if is_meant(row)]
-        found.sort(key=lambda row: (file_name(row["path"]) != end, -row["users"]))
-        return [f"{row['path']}#{row['name']}" for row in found]
+        return meant_by(self.projects[project].rows, name, module)
 
     def twins(self, i):
         """The same function in other projects: same name and much the same code. Two `handler`s are not twins."""

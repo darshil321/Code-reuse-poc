@@ -56,8 +56,7 @@ def _file(project, path):
 
 def _also(project, path, code):
     """What else the file exports."""
-    shared = [row["name"] for row in project.rows if row["path"] == path and row["exported"] and not row["parent"]]
-    return [name for name in shared if not re.search(rf"\b{re.escape(name)}\b", code)]
+    return [name for name in project.exports_of(path) if not re.search(rf"\b{re.escape(name)}\b", code)]
 
 
 def _one_file(index, repo, project, path, piece, code, to):

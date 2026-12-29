@@ -21,7 +21,7 @@ def describe(index, row, file, with_import=False):
         "has_test": bool(row["has_test"]),
         "changes_30d": row["changes_30d"],
         "owner": row["owner"],
-        "package": project.components.get(row["component_id"], ""),
+        "package": project.package_of(row),
         "lines": row["end_line"] - row["line"] + 1,
         "example_call": call,
         "import": _import(project, row, call) if with_import else None,

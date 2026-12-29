@@ -6,6 +6,7 @@ import time
 from indexed.arrays import IndexChanging
 from indexed.project import Project
 from search.index import Index
+from settings import conf
 
 READ_ATTEMPTS, READ_PAUSE = 3, 0.3
 
@@ -24,6 +25,10 @@ class LoadedProjects:
         """
         with self._loading:
             return self._load(names)
+
+    def ready(self):
+        """How many projects can be searched."""
+        return len(self._index.projects)
 
     def _load(self, names):
         loaded, problems = [], {}
@@ -55,6 +60,11 @@ class LoadedProjects:
                 if repo not in self._index.projects:
                     self._add(repo)
         return self._index
+
+    def named(self, origin):
+        """The name of the project that comes from this address, or None."""
+        known = conf.load().get("origins", {})
+        return next((name for name in self._index.projects if known.get(name) == origin), None)
 
     def _add(self, repo):
         problem = self._problems.get(repo)

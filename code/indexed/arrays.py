@@ -6,7 +6,7 @@ from urllib.parse import quote
 
 import numpy as np
 
-from indexed.word_arrays import unpack
+from indexed.words.word_arrays import unpack
 
 
 class IndexOutdated(RuntimeError):

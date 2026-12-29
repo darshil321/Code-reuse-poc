@@ -22,5 +22,7 @@ FUNCTIONS = {
     "near_copy": lambda repo, src, lang, **options: finder().near_copy(repo, src, lang, **options),
     "show": lambda repo, symbol: finder().show(repo, symbol),
     "take": lambda repo, project, symbol, **options: finder().take(repo, project, symbol, **options),
+    "who_uses": lambda repo, symbol, **options: finder().who_uses(repo, symbol, **options),
+    "named": lambda origin: finder().named(origin),
     "status": lambda repo: finder().status(repo),
 }

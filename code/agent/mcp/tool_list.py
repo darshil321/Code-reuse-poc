@@ -58,6 +58,16 @@ TOOLS = [
         repo=REPO,
     ),
     _tool(
+        "who_uses",
+        "What calls or imports a function, and with steps what uses those in turn. "
+        "For questions about how code hangs together, and before a change: these places may break.",
+        ["symbol"],
+        symbol={**TEXT, "description": "path#name of a result"},
+        steps={"type": "integer", "description": "1 to 4, usually 1: the places that use it directly"},
+        project={**TEXT, "description": "the project in [brackets]; leave it out for this project"},
+        repo=REPO,
+    ),
+    _tool(
         "check_file",
         "Only when the user asks for it or a to-do is locked: does the file as it is on disk call the function you committed to, and is a new function in it a near copy of an existing one.",
         ["path"],

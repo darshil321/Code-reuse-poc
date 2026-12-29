@@ -6,6 +6,7 @@ from bring.feature.files import Files
 from indexed.arrays import IndexOutdated, load_arrays, open_read_only
 from indexed.rows import SCHEMA_VERSION, load_rows
 from indexed.source import Source
+from indexed.uses import ANY_LINK, SURE_CALLS, links_in_database, uses
 from settings import conf
 
 
@@ -30,6 +31,28 @@ class Project:
             connection.close()
         self._model_name = model_name
         self.source = Source(conf.root(name), self.sha, branch=conf.branch(name))
+
+    @property
+    def functions(self):
+        return len(self.rows)
+
+    @property
+    def at_hand(self):
+        """The source when reading it takes no time. Here it always is; in the shared index only of repos on this machine."""
+        return self.source
+
+    def package_of(self, row):
+        return self.components.get(row["component_id"], "")
+
+    def exports_of(self, path):
+        return [row["name"] for row in self.rows if row["path"] == path and row["exported"] and not row["parent"]]
+
+    def calls_of(self, symbol):
+        """(file, line, certainty) of places that call a function; without a sure one, of anything that points at it."""
+        return self.query(SURE_CALLS, symbol) or self.query(ANY_LINK, symbol)
+
+    def uses_of(self, symbol, depth):
+        return uses(lambda targets: links_in_database(self.query, targets), symbol, depth)
 
     @cached_property
     def files(self):

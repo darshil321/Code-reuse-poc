@@ -1,6 +1,6 @@
 """The two texts of a function that become vectors: what it says it does, and its code."""
 
-from indexed.text import words
+from indexed.words.text import words
 
 VECTOR_DOC_CHARS = 300
 VECTOR_SIGNATURE_CHARS = 200

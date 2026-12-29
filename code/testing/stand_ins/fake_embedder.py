@@ -4,7 +4,7 @@ import hashlib
 
 import numpy as np
 
-from indexed.text import tokens
+from indexed.words.text import tokens
 from meaning.specs import EMBEDDER
 
 

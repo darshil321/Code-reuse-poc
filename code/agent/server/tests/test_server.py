@@ -59,5 +59,8 @@ class _Idle:
     def load(self, names):
         return {}
 
+    def ready(self):
+        return 0
+
     def serve_forever(self):
         pass

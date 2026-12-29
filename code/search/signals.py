@@ -4,7 +4,7 @@ from collections import Counter, namedtuple
 
 import numpy as np
 
-from indexed.text import name_key, tokens
+from indexed.words.text import name_key, tokens
 
 LIST_LENGTH = 200
 EXACT_NAME_LENGTH = 50

@@ -2,8 +2,6 @@
 
 import re
 
-from search.signals import by_code
-
 NEAR_COPY_CANDIDATES = 40
 NEAR_COPY_LINES = 200
 GRAM = 4
@@ -20,7 +18,7 @@ def near_copies(index, repo, src, lang, hide=(), top=NEAR_COPY_CANDIDATES):
     if len(mine) <= MIN_GRAMS:
         return []
     allowed = index.allowed([repo], [(repo, *pair) for pair in hide], lang)
-    rows = [index.rows[i] for i in by_code(index, src, allowed)[:top]]
+    rows = [index.rows[i] for i in index.by_code(src, allowed)[:top]]
     source = index.projects[repo].source
     found = [(row, grams(source.code(row, NEAR_COPY_LINES), lang)) for row in rows if row["kind"] not in TYPE_KINDS]
     shares = [

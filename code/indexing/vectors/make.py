@@ -13,7 +13,7 @@ import numpy as np
 
 from indexed.rows import COLUMNS, load_rows
 from indexed.source import Source
-from indexed.word_arrays import word_arrays
+from indexed.words.word_arrays import word_arrays
 from indexing.vectors.known import known_vectors, text_key
 from indexing.vectors.texts import about_text, code_texts
 from meaning import embedding
