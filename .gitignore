@@ -1,0 +1,20 @@
+__pycache__/
+*.db-wal
+*.db-shm
+dbs/
+scans/
+models/
+config.json
+config.json.lock
+.pytest_cache/
+.coverage
+config.json.run.lock
+repos/
+.venv/
+.DS_Store
+.env*
+
+# Names client projects, their files and commits, or internal plans: stays inside DevX
+questions/devx.json
+results/*_v4_devx.*
+PLAN.md

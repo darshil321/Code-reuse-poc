@@ -1,0 +1,879 @@
+######## kb15  kibana  packages/kbn-check-saved-objects-cli/src/util/servers.ts
+To-do: The saved objects check command starts and stops servers that may hang. Run an asynchronous job with a time limit, five seconds unless told otherwise, and fail with a caller-provided message if it does not finish in time.
+Right function: withTimeout
+---- A plain agent
+@@ -15,0 +16 @@
++import { withTimeout } from '@kbn/std';
+@@ -78 +79,4 @@
+-  throw new Error('TODO(kb15)');
++  const result = await withTimeout({ promise: task(), timeoutMs: millis });
++  if (result.timedout) {
++    throw new Error(message);
++  }
+---- B agent with the search tool
+@@ -15,0 +16 @@
++import { withTimeout } from '@kbn/std';
+@@ -78 +79,4 @@
+-  throw new Error('TODO(kb15)');
++  const result = await withTimeout({ promise: task(), timeoutMs: millis });
++  if (result.timedout) {
++    throw new Error(message);
++  }
+---- C runner with the lock
+@@ -15,0 +16 @@
++import { withTimeout } from '@kbn/std';
+@@ -78 +79,4 @@
+-  throw new Error('TODO(kb15)');
++  const result = await withTimeout({ promise: task(), timeoutMs: millis });
++  if (result.timedout) {
++    throw new Error(message);
++  }
+######## se4  sentry  src/sentry/integrations/msteams/parsing.py
+To-do: When a user clicks a button on one of our Adaptive Cards in Microsoft Teams, work out which Sentry integration it belongs to from the context sent back with the action. Return nothing if that context is missing or malformed.
+Right function: get_path
+---- A plain agent
+@@ -49 +49,5 @@
+-    raise NotImplementedError("TODO(se4)")
++    try:
++        return int(data["value"]["payload"]["integrationId"])
++    except (KeyError, TypeError, ValueError):
++        # Not every webhook is a card action, so a missing payload is expected.
++        return None
+---- B agent with the search tool
+@@ -49 +49,5 @@
+-    raise NotImplementedError("TODO(se4)")
++    # The nested payload is built by `MSTeamsIssueMessageBuilder.generate_action_payload`.
++    try:
++        return int(data["value"]["payload"]["integrationId"])
++    except (KeyError, TypeError, ValueError):
++        return None
+---- C runner with the lock
+@@ -8,0 +9 @@
++from sentry.utils.safe import get_path
+@@ -49 +50,6 @@
+-    raise NotImplementedError("TODO(se4)")
++    # The nesting mirrors MSTeamsIssueMessageBuilder.generate_action_payload.
++    integration_id = get_path(data, "value", "payload", "integrationId")
++    try:
++        return int(integration_id)
++    except (TypeError, ValueError):
++        return None
+######## gr3  grafana  public/app/features/dashboard-scene/panel-edit/PanelEditNext/hooks.ts
+To-do: Let panel editor users drag a divider to resize two panes horizontally or vertically, tracking the split as a proportion within minimum and maximum limits. Support a one-time starting split based on container size, and keep dragging when the pointer leaves the divider.
+Right function: useSnappingSplitter
+---- A plain agent
+@@ -2,0 +3 @@
++import { clamp } from 'lodash';
+@@ -36,0 +38,2 @@
++  /** Pixel floor for the first pane while dragging. Applied on top of minRatio, never beyond maxRatio. */
++  minPixels?: number;
+@@ -46,0 +50 @@
++  minPixels = 0,
+@@ -49 +53,82 @@
+-  throw new Error('TODO(gr3)');
++  const styles = useStyles2(getDragStyles);
++  const [ratio, setRatio] = useState(initialRatio);
++  const ratioRef = useRef(ratio);
++  ratioRef.current = ratio;
++
++  // Kept in state rather than a ref because the handle can mount after the hook does.
++  const [handle, handleRef] = useState<HTMLElement | null>(null);
++
++  const isHorizontal = direction === 'horizontal';
++
++  useLayoutEffect(() => {
++    const rect = containerRef.current?.getBoundingClientRect();
++    const containerSize = isHorizontal ? rect?.width : rect?.height;
++
++    if (getDefaultRatio && containerSize) {
++      setRatio(clamp(getDefaultRatio(containerSize), minRatio, maxRatio));
++    }
++    // Only the size at mount matters; after that the ratio belongs to the user.
++    // eslint-disable-next-line react-hooks/exhaustive-deps
++  }, []);
++
++  useEffect(() => {
++    if (!handle) {
++      return;
++    }
++
++    let drag: { position: number; ratio: number; containerSize: number; minRatio: number } | null = null;
++
++    const getPosition = (event: PointerEvent) => (isHorizontal ? event.clientX : event.clientY);
++
++    const onPointerDown = (event: PointerEvent) => {
++      const rect = containerRef.current?.getBoundingClientRect();
++      const containerSize = isHorizontal ? rect?.width : rect?.height;
++
++      if (event.button !== 0 || !containerSize) {
++        return;
++      }
++
++      // Avoid selecting text while dragging
++      event.preventDefault();
++      // Keep receiving pointer events when the pointer leaves the handle
++      handle.setPointerCapture(event.pointerId);
++
++      const effectiveMinRatio = clamp(minPixels / containerSize, minRatio, maxRatio);
++      drag = {
++        position: getPosition(event),
++        ratio: clamp(ratioRef.current, effectiveMinRatio, maxRatio),
++        containerSize,
++        minRatio: effectiveMinRatio,
++      };
++    };
++
++    const onPointerMove = (event: PointerEvent) => {
++      if (drag) {
++        const delta = (getPosition(event) - drag.position) / drag.containerSize;
++        setRatio(clamp(drag.ratio + delta, drag.minRatio, maxRatio));
++      }
++    };
++
++    // The browser releases the pointer capture on both pointerup and pointercancel
++    const onDragEnd = () => {
++      drag = null;
++    };
++
++    handle.addEventListener('pointerdown', onPointerDown);
++    handle.addEventListener('pointermove', onPointerMove);
++    handle.addEventListener('pointerup', onDragEnd);
++    handle.addEventListener('pointercancel', onDragEnd);
++
++    return () => {
++      handle.removeEventListener('pointerdown', onPointerDown);
++      handle.removeEventListener('pointermove', onPointerMove);
++      handle.removeEventListener('pointerup', onDragEnd);
++      handle.removeEventListener('pointercancel', onDragEnd);
++    };
++  }, [handle, isHorizontal, containerRef, minRatio, maxRatio, minPixels]);
++
++  return {
++    ratio,
++    handleRef,
++    className: cx(isHorizontal ? styles.dragHandleVertical : styles.dragHandleHorizontal, className),
++  };
+@@ -131,0 +217 @@
++    minPixels: MIN_SIDEBAR_PIXELS,
+---- B agent with the search tool
+@@ -2,0 +3 @@
++import { clamp } from 'lodash';
+@@ -49 +50,91 @@
+-  throw new Error('TODO(gr3)');
++  const [ratio, setRatio] = useState(initialRatio);
++  // Mirrors the state so a drag can start from the latest ratio without re-attaching the listeners.
++  const ratioRef = useRef(initialRatio);
++  // The handle can mount later than this hook, so it is tracked in state to (re)attach the listeners.
++  const [handle, handleRef] = useState<HTMLElement | null>(null);
++  const dragStyles = useStyles2(getDragStyles, 'middle');
++
++  const isHorizontal = direction === 'horizontal';
++
++  const updateRatio = useCallback((newRatio: number) => {
++    ratioRef.current = newRatio;
++    setRatio(newRatio);
++  }, []);
++
++  useLayoutEffect(() => {
++    const rect = containerRef.current?.getBoundingClientRect();
++    const containerSize = isHorizontal ? rect?.width : rect?.height;
++
++    if (getDefaultRatio && containerSize) {
++      updateRatio(clamp(getDefaultRatio(containerSize), minRatio, maxRatio));
++    }
++    // Only runs at mount: afterwards the ratio is controlled by dragging.
++    // eslint-disable-next-line react-hooks/exhaustive-deps
++  }, []);
++
++  useEffect(() => {
++    if (!handle) {
++      return;
++    }
++
++    let drag: { startPosition: number; startRatio: number; containerSize: number; minRatio: number } | null = null;
++
++    const getPosition = (event: PointerEvent) => (isHorizontal ? event.clientX : event.clientY);
++
++    const onPointerDown = (event: PointerEvent) => {
++      const rect = containerRef.current?.getBoundingClientRect();
++      const containerSize = isHorizontal ? rect?.width : rect?.height;
++      if (!containerSize) {
++        return;
++      }
++
++      // Prevents text selection while dragging
++      event.preventDefault();
++      // Keeps pointer events coming to the handle when the pointer leaves it
++      handle.setPointerCapture(event.pointerId);
++
++      // The grid never renders the sidebar below MIN_SIDEBAR_PIXELS, so the ratio shouldn't go below it either
++      const minPixels = isHorizontal ? MIN_SIDEBAR_PIXELS : 0;
++      const effectiveMinRatio = Math.min(Math.max(minRatio, minPixels / containerSize), maxRatio);
++
++      drag = {
++        startPosition: getPosition(event),
++        startRatio: clamp(ratioRef.current, effectiveMinRatio, maxRatio),
++        containerSize,
++        minRatio: effectiveMinRatio,
++      };
++    };
++
++    const onPointerMove = (event: PointerEvent) => {
++      if (!drag) {
++        return;
++      }
++
++      const delta = (getPosition(event) - drag.startPosition) / drag.containerSize;
++      updateRatio(clamp(drag.startRatio + delta, drag.minRatio, maxRatio));
++    };
++
++    const onDragEnd = () => {
++      drag = null;
++    };
++
++    handle.addEventListener('pointerdown', onPointerDown);
++    handle.addEventListener('pointermove', onPointerMove);
++    handle.addEventListener('pointerup', onDragEnd);
++    handle.addEventListener('pointercancel', onDragEnd);
++    handle.addEventListener('lostpointercapture', onDragEnd);
++
++    return () => {
++      handle.removeEventListener('pointerdown', onPointerDown);
++      handle.removeEventListener('pointermove', onPointerMove);
++      handle.removeEventListener('pointerup', onDragEnd);
++      handle.removeEventListener('pointercancel', onDragEnd);
++      handle.removeEventListener('lostpointercapture', onDragEnd);
++    };
++  }, [handle, containerRef, isHorizontal, minRatio, maxRatio, updateRatio]);
++
++  return {
++    ratio,
++    handleRef,
++    className: cx(isHorizontal ? dragStyles.dragHandleVertical : dragStyles.dragHandleHorizontal, className),
++  };
+---- C runner with the lock
+@@ -2,0 +3 @@
++import { clamp } from 'lodash';
+@@ -20,0 +22,2 @@
++// Stops touch scrolling and text selection from taking over the drag.
++const resizeHandleClassName = css({ touchAction: 'none', userSelect: 'none' });
+@@ -49 +52,87 @@
+-  throw new Error('TODO(gr3)');
++  const [ratio, setRatio] = useState(initialRatio);
++  // Mirrors `ratio` so the drag handlers can read the latest value without re-subscribing on every move.
++  const ratioRef = useRef(initialRatio);
++  // The handle can mount and unmount with its pane, so track the element in state to re-attach the listeners.
++  const [handle, setHandle] = useState<HTMLElement | null>(null);
++  const dragStyles = useStyles2(getDragStyles);
++
++  const updateRatio = useCallback((nextRatio: number) => {
++    ratioRef.current = nextRatio;
++    setRatio(nextRatio);
++  }, []);
++
++  const getContainerSize = useCallback(() => {
++    const rect = containerRef.current?.getBoundingClientRect();
++    return (direction === 'horizontal' ? rect?.width : rect?.height) ?? 0;
++  }, [containerRef, direction]);
++
++  useLayoutEffect(() => {
++    const containerSize = getContainerSize();
++    if (getDefaultRatio && containerSize > 0) {
++      updateRatio(clamp(getDefaultRatio(containerSize), minRatio, maxRatio));
++    }
++    // The default only applies once at mount, after that only a manual drag updates the ratio.
++    // eslint-disable-next-line react-hooks/exhaustive-deps
++  }, []);
++
++  useEffect(() => {
++    if (!handle) {
++      return;
++    }
++
++    const getPosition = (event: PointerEvent) => (direction === 'horizontal' ? event.clientX : event.clientY);
++    let drag: { position: number; ratio: number; containerSize: number; minRatio: number } | null = null;
++
++    const onPointerDown = (event: PointerEvent) => {
++      const containerSize = getContainerSize();
++      if (event.button !== 0 || containerSize <= 0) {
++        return;
++      }
++
++      // Same pixel floor as the grid's minmax(), so the handle never drifts away from the pointer.
++      const pixelFloor = direction === 'horizontal' ? MIN_SIDEBAR_PIXELS / containerSize : 0;
++      const dragMinRatio = Math.min(Math.max(minRatio, pixelFloor), maxRatio);
++
++      drag = {
++        position: getPosition(event),
++        ratio: clamp(ratioRef.current, dragMinRatio, maxRatio),
++        containerSize,
++        minRatio: dragMinRatio,
++      };
++      // Keeps the move and up events coming to the handle when the pointer leaves it.
++      handle.setPointerCapture(event.pointerId);
++    };
++
++    const onPointerMove = (event: PointerEvent) => {
++      if (!drag) {
++        return;
++      }
++      const delta = (getPosition(event) - drag.position) / drag.containerSize;
++      updateRatio(clamp(drag.ratio + delta, drag.minRatio, maxRatio));
++    };
++
++    // Fires after pointerup and pointercancel, the browser releases the capture on both.
++    const onDragEnd = () => {
++      drag = null;
++    };
++
++    handle.addEventListener('pointerdown', onPointerDown);
++    handle.addEventListener('pointermove', onPointerMove);
++    handle.addEventListener('lostpointercapture', onDragEnd);
++
++    return () => {
++      handle.removeEventListener('pointerdown', onPointerDown);
++      handle.removeEventListener('pointermove', onPointerMove);
++      handle.removeEventListener('lostpointercapture', onDragEnd);
++    };
++  }, [handle, direction, minRatio, maxRatio, getContainerSize, updateRatio]);
++
++  return {
++    ratio,
++    handleRef: setHandle,
++    className: cx(
++      direction === 'horizontal' ? dragStyles.dragHandleVertical : dragStyles.dragHandleHorizontal,
++      resizeHandleClassName,
++      className
++    ),
++  };
+######## k83  kubernetes  pkg/kubelet/prober/prober_manager.go
+To-do: The kubelet's probe management needs to list only those init containers in a pod that keep running as sidecars and can be restarted, in their original order, so that probes can be handled for them.
+Right function: ContainerIter
+---- A plain agent
+@@ -176 +176,7 @@
+-	panic("TODO(k83)")
++	var restartableInitContainers []v1.Container
++	for _, c := range pod.Spec.InitContainers {
++		if podutil.IsRestartableInitContainer(&c) {
++			restartableInitContainers = append(restartableInitContainers, c)
++		}
++	}
++	return restartableInitContainers
+---- B agent with the search tool
+@@ -176 +176,7 @@
+-	panic("TODO(k83)")
++	var restartableInitContainers []v1.Container
++	for _, c := range pod.Spec.InitContainers {
++		if podutil.IsRestartableInitContainer(&c) {
++			restartableInitContainers = append(restartableInitContainers, c)
++		}
++	}
++	return restartableInitContainers
+---- C runner with the lock
+@@ -174,0 +175,2 @@
++// getRestartableInitContainers returns the restartable init containers (sidecars)
++// of the pod, in the order they are defined in the pod spec.
+@@ -176 +178,7 @@
+-	panic("TODO(k83)")
++	var restartableInitContainers []v1.Container
++	for i := range pod.Spec.InitContainers {
++		if podutil.IsRestartableInitContainer(&pod.Spec.InitContainers[i]) {
++			restartableInitContainers = append(restartableInitContainers, pod.Spec.InitContainers[i])
++		}
++	}
++	return restartableInitContainers
+######## kb6  kibana  src/platform/plugins/shared/workflows_management/public/common/lib/telemetry/utils/extract_workflow_metadata.ts
+To-do: For workflow telemetry, find a step by its name anywhere in a workflow definition, including nested steps, else branches and fallbacks, and report its type, plus the connector type if it uses a connector. Return nothing when it is missing, untyped or malformed.
+Right function: getStepByNameFromNestedSteps
+---- A plain agent
+@@ -362,0 +363,17 @@
++ * Collects every list of steps nested directly under a step: loop and branch bodies,
++ * switch cases, parallel branches and failure fallbacks.
++ */
++function getNestedSteps(step: Record<string, unknown>): Array<WorkflowYaml['steps']> {
++  const groups = [step.cases, step.branches]
++    .filter(Array.isArray)
++    .flatMap((group: Array<{ steps?: unknown } | null>) => group.map((entry) => entry?.steps));
++
++  return [
++    ...[step.steps, step.else, ...groups, step.default].filter(
++      (steps): steps is WorkflowYaml['steps'] => Array.isArray(steps)
++    ),
++    ...getFallbackSteps(step),
++  ];
++}
++
++/**
+@@ -369 +386,27 @@
+-  throw new Error('TODO(kb6)');
++  if (!Array.isArray(steps)) {
++    return null;
++  }
++
++  for (const step of steps) {
++    // The definition comes from YAML that is still being edited, so steps may be malformed
++    if (step && typeof step === 'object') {
++      if (step.name === stepId) {
++        if (typeof step.type !== 'string') {
++          return null;
++        }
++        return {
++          stepType: step.type,
++          connectorType: isConnectorStep(step) ? step.type : undefined,
++        };
++      }
++
++      for (const nestedSteps of getNestedSteps(step as Record<string, unknown>)) {
++        const found = findStepRecursive(nestedSteps, stepId);
++        if (found) {
++          return found;
++        }
++      }
++    }
++  }
++
++  return null;
+---- B agent with the search tool
+@@ -361,0 +362,21 @@
++function isRecord(value: unknown): value is Record<string, unknown> {
++  return value !== null && typeof value === 'object';
++}
++
++/**
++ * Returns every list of steps nested directly in a step: loop and if bodies, else branches,
++ * switch cases, parallel branches and on-failure fallbacks. The definition is not validated
++ * at this point, so anything that isn't a list is skipped.
++ */
++function getChildSteps(step: Record<string, unknown>): Array<WorkflowYaml['steps']> {
++  const branches = [step.cases, step.branches].flatMap((value) =>
++    Array.isArray(value) ? value.filter(isRecord) : []
++  );
++  const childSteps = [step.steps, step.else, ...branches.map(({ steps }) => steps), step.default];
++
++  return [
++    ...childSteps.filter((steps): steps is WorkflowYaml['steps'] => Array.isArray(steps)),
++    ...getFallbackSteps(step),
++  ];
++}
++
+@@ -369 +390,26 @@
+-  throw new Error('TODO(kb6)');
++  if (!Array.isArray(steps)) {
++    return null;
++  }
++
++  for (const step of steps as unknown[]) {
++    if (isRecord(step)) {
++      if (step.name === stepId) {
++        if (typeof step.type !== 'string') {
++          return null;
++        }
++        return {
++          stepType: step.type,
++          ...(isConnectorStep(step) && { connectorType: step.type }),
++        };
++      }
++
++      for (const childSteps of getChildSteps(step)) {
++        const found = findStepRecursive(childSteps, stepId);
++        if (found) {
++          return found;
++        }
++      }
++    }
++  }
++
++  return null;
+---- C runner with the lock
+@@ -362,0 +363,22 @@
++ * Returns every list of steps nested directly under a step: `steps`, `else`, switch cases and
++ * default, parallel branches and on-failure fallbacks. The definition comes from a lenient parse,
++ * so anything that is not a list of steps is skipped.
++ */
++function getNestedSteps(step: Record<string, unknown>): Array<WorkflowYaml['steps']> {
++  const stepContainers = [step.cases, step.branches].flatMap((containers) =>
++    Array.isArray(containers) ? containers : []
++  );
++  const candidates: unknown[] = [
++    step.steps,
++    step.else,
++    step.default,
++    ...stepContainers.map((container) => container?.steps),
++  ];
++
++  return [
++    ...candidates.filter((steps): steps is WorkflowYaml['steps'] => Array.isArray(steps)),
++    ...getFallbackSteps(step),
++  ];
++}
++
++/**
+@@ -369 +391,23 @@
+-  throw new Error('TODO(kb6)');
++  if (!Array.isArray(steps)) {
++    return null;
++  }
++
++  for (const step of steps) {
++    if (step && typeof step === 'object') {
++      if (step.name === stepId && typeof step.type === 'string' && step.type) {
++        return {
++          stepType: step.type,
++          connectorType: isConnectorStep(step) ? step.type : undefined,
++        };
++      }
++
++      for (const nestedSteps of getNestedSteps(step as Record<string, unknown>)) {
++        const stepInfo = findStepRecursive(nestedSteps, stepId);
++        if (stepInfo) {
++          return stepInfo;
++        }
++      }
++    }
++  }
++
++  return null;
+######## se10  sentry  src/sentry/workflow_engine/endpoints/organization_detector_details.py
+To-do: When a detector is created or updated via the API, pick the input checks for its type and supply the project, organization, user and access context. Unknown types and types that cannot be used for detectors must give errors; allow partial updates and overridden input.
+Right function: get_detector_validator
+---- A plain agent
+@@ -0,0 +1 @@
++from collections.abc import Mapping
+@@ -105,0 +107 @@
++    data: Mapping[str, Any] | None = None,
+@@ -107 +109,25 @@
+-    raise NotImplementedError("TODO(se10)")
++    """
++    Build the validator registered for the given detector type.
++
++    Validates `request.data` unless `data` is provided.
++    """
++    group_type = grouptype.registry.get_by_slug(detector_type_slug)
++    if group_type is None:
++        error_message = get_unknown_detector_type_error(detector_type_slug, project.organization)
++        raise ValidationError({"type": [error_message]})
++
++    if group_type.detector_settings is None or group_type.detector_settings.validator is None:
++        raise ValidationError({"type": ["Detector type not compatible with detectors"]})
++
++    return group_type.detector_settings.validator(
++        instance=instance,
++        context={
++            "project": project,
++            "organization": project.organization,
++            "request": request,
++            "access": request.access,
++            "user": request.user,
++        },
++        data=request.data if data is None else data,
++        partial=partial,
++    )
+---- B agent with the search tool
+@@ -0,0 +1 @@
++from collections.abc import Mapping
+@@ -105,0 +107 @@
++    data: Mapping[str, Any] | None = None,
+@@ -107 +109,23 @@
+-    raise NotImplementedError("TODO(se10)")
++    """
++    Build the validator for the given detector type. Validates `request.data` unless `data` is given.
++    """
++    type = grouptype.registry.get_by_slug(detector_type_slug)
++    if type is None:
++        error_message = get_unknown_detector_type_error(detector_type_slug, project.organization)
++        raise ValidationError({"type": [error_message]})
++
++    if type.detector_settings is None or type.detector_settings.validator is None:
++        raise ValidationError({"type": ["Detector type not compatible with detectors"]})
++
++    return type.detector_settings.validator(
++        instance=instance,
++        context={
++            "project": project,
++            "organization": project.organization,
++            "request": request,
++            "access": request.access,
++            "user": request.user,
++        },
++        data=request.data if data is None else data,
++        partial=partial,
++    )
+---- C runner with the lock
+@@ -7 +7 @@
+-from rest_framework.exceptions import PermissionDenied, ValidationError
++from rest_framework.exceptions import PermissionDenied
+@@ -17,0 +18 @@
++from sentry.api.serializers.rest_framework.base import camel_to_snake_case, convert_dict_key_case
+@@ -33 +33,0 @@
+-from sentry.issues import grouptype
+@@ -37,0 +38,3 @@
++from sentry.workflow_engine.endpoints.organization_detector_index import (
++    get_detector_validator as get_base_detector_validator,
++)
+@@ -46 +48,0 @@
+-    get_unknown_detector_type_error,
+@@ -105,0 +108 @@
++    data: dict[str, Any] | None = None,
+@@ -107 +110,11 @@
+-    raise NotImplementedError("TODO(se10)")
++    """
++    Build the validator for a detector type, optionally for a partial update.
++
++    `data` replaces the request body as the validator's input when provided.
++    """
++    validator = get_base_detector_validator(request, project, detector_type_slug, instance)
++    validator.partial = partial
++    if data is not None:
++        # CamelSnakeSerializer only normalizes keys on init, so do the same for the override.
++        validator.initial_data = convert_dict_key_case(data, camel_to_snake_case)
++    return validator
+######## kb17  kibana  x-pack/solutions/security/test/security_solution_cypress/cypress/support/saml_auth.ts
+To-do: The SAML login support for the security solution Cypress tests needs to read a YAML file from disk, given its path, and return its parsed contents.
+Right function: readRolesDescriptorsFromResource
+---- A plain agent
+@@ -56 +56 @@
+-    throw new Error('TODO(kb17)');
++    return yaml.load(fs.readFileSync(filePath, 'utf8'));
+---- B agent with the search tool
+@@ -56 +56 @@
+-    throw new Error('TODO(kb17)');
++    return yaml.load(fs.readFileSync(filePath, 'utf8'));
+---- C runner with the lock
+@@ -9,0 +10 @@
++import { readRolesDescriptorsFromResource } from '@kbn/es';
+@@ -18,2 +18,0 @@
+-import fs from 'fs';
+-import yaml from 'js-yaml';
+@@ -55,3 +54 @@
+-  const getYamlData = (filePath: string): any => {
+-    throw new Error('TODO(kb17)');
+-  };
++  const getYamlData = (filePath: string): any => readRolesDescriptorsFromResource(filePath);
+######## k82  kubernetes  pkg/apis/core/validation/validation.go
+To-do: Pod validation must recognise sidecar-style init containers, meaning those whose restart policy is set to Always. Treat a missing container or an unset policy as not being one.
+Right function: IsRestartableInitContainer
+---- A plain agent
+@@ -9676 +9676,4 @@
+-	panic("TODO(k82)")
++	if initContainer == nil || initContainer.RestartPolicy == nil {
++		return false
++	}
++	return *initContainer.RestartPolicy == core.ContainerRestartPolicyAlways
+---- B agent with the search tool
+@@ -9676 +9676,4 @@
+-	panic("TODO(k82)")
++	if initContainer == nil || initContainer.RestartPolicy == nil {
++		return false
++	}
++	return *initContainer.RestartPolicy == core.ContainerRestartPolicyAlways
+---- C runner with the lock
+@@ -9676 +9676,8 @@
+-	panic("TODO(k82)")
++	if initContainer == nil {
++		return false
++	}
++	// The helper for the internal type lives in pkg/api/pod, which imports this package,
++	// so use the v1 one. It only looks at the restart policy.
++	return podutil.IsRestartableInitContainer(&v1.Container{
++		RestartPolicy: (*v1.ContainerRestartPolicy)(initContainer.RestartPolicy),
++	})
+######## gr5  grafana  public/app/features/alerting/unified/hooks/useAbilities.ts
+To-do: Alerting screens need to know whether the current user may see contact points. Treat them as allowed if they hold either the general notifications read permission or the narrower receivers read permission.
+Right function: useGlobalContactPointAbility
+---- A plain agent
+@@ -212 +212,6 @@
+-  throw new Error('TODO(gr5)');
++  return useMemo(
++    () =>
++      ctx.hasPermission(AccessControlAction.AlertingNotificationsRead) ||
++      ctx.hasPermission(AccessControlAction.AlertingReceiversRead),
++    []
++  );
+---- B agent with the search tool
+@@ -4,0 +5,2 @@
++import { isGranted } from 'app/features/alerting/unified/hooks/abilities/abilityUtils';
++import { useGlobalContactPointAbility } from 'app/features/alerting/unified/hooks/abilities/alertmanager/useContactPointAbility';
+@@ -8,0 +11 @@
++import { ContactPointAction } from 'app/features/alerting/unified/hooks/abilities/types';
+@@ -212 +215 @@
+-  throw new Error('TODO(gr5)');
++  return isGranted(useGlobalContactPointAbility(ContactPointAction.View));
+---- C runner with the lock
+@@ -4,0 +5,2 @@
++import { isGranted } from 'app/features/alerting/unified/hooks/abilities/abilityUtils';
++import { useGlobalContactPointAbility } from 'app/features/alerting/unified/hooks/abilities/alertmanager/useContactPointAbility';
+@@ -8,0 +11 @@
++import { ContactPointAction } from 'app/features/alerting/unified/hooks/abilities/types';
+@@ -212 +215 @@
+-  throw new Error('TODO(gr5)');
++  return isGranted(useGlobalContactPointAbility(ContactPointAction.View));
+######## kb12  kibana  x-pack/platform/plugins/shared/aiops/public/hooks/use_cancellable_search.ts
+To-do: AIOps pages need a React way to run Kibana searches with a loading indicator and cancel them, individually or through an optional shared cancellation. Ignore partial results, resolve cancelled searches to an empty result even if a response arrives late, and reject on genuine errors.
+Right function: useCancellableSearch
+---- A plain agent
+@@ -9 +9,5 @@
+-import type { IKibanaSearchRequest, IKibanaSearchResponse } from '@kbn/search-types';
++import type {
++  IKibanaSearchRequest,
++  IKibanaSearchResponse,
++  ISearchOptions,
++} from '@kbn/search-types';
+@@ -11 +14,0 @@
+-import { tap } from 'rxjs';
+@@ -13,0 +17,4 @@
++/**
++ * Runs Kibana searches that can be cancelled with `cancelRequest`, or from outside by
++ * passing a shared `abortSignal` in the search options. Cancelled searches resolve to `null`.
++ */
+@@ -15 +22,63 @@
+-  throw new Error('TODO(kb12)');
++  const { data } = useAiopsAppContext();
++  const abortController = useRef(new AbortController());
++  // Counted rather than a flag, because requests can overlap.
++  const [pendingRequests, setPendingRequests] = useState(0);
++
++  const runRequest = useCallback(
++    async <RequestBody extends IKibanaSearchRequest, ResponseType extends IKibanaSearchResponse>(
++      requestBody: RequestBody,
++      { abortSignal: sharedSignal, ...options }: ISearchOptions = {}
++    ): Promise<ResponseType | null> => {
++      if (sharedSignal?.aborted) {
++        return null;
++      }
++
++      const hookSignal = abortController.current.signal;
++      const requestController = new AbortController();
++      const abortRequest = () => requestController.abort();
++      hookSignal.addEventListener('abort', abortRequest);
++      sharedSignal?.addEventListener('abort', abortRequest);
++
++      setPendingRequests((count) => count + 1);
++
++      try {
++        return await new Promise<ResponseType | null>((resolve, reject) => {
++          // Settles the promise right away, so anything the search emits later is ignored.
++          requestController.signal.addEventListener('abort', () => resolve(null));
++
++          data.search
++            .search<RequestBody, ResponseType>(requestBody, {
++              ...options,
++              abortSignal: requestController.signal,
++            })
++            .subscribe({
++              next: (result) => {
++                // Ignore partial results for now.
++                // An issue with the search function means partial results are not being returned correctly.
++                if (!isRunningResponse(result)) {
++                  resolve(result);
++                }
++              },
++              error: (error) => {
++                if (error.name === 'AbortError') {
++                  return resolve(null);
++                }
++                reject(error);
++              },
++            });
++        });
++      } finally {
++        hookSignal.removeEventListener('abort', abortRequest);
++        sharedSignal?.removeEventListener('abort', abortRequest);
++        setPendingRequests((count) => count - 1);
++      }
++    },
++    [data.search]
++  );
++
++  const cancelRequest = useCallback(() => {
++    abortController.current.abort();
++    abortController.current = new AbortController();
++  }, []);
++
++  return { runRequest, cancelRequest, isLoading: pendingRequests > 0 };
+---- B agent with the search tool
+@@ -9 +9,5 @@
+-import type { IKibanaSearchRequest, IKibanaSearchResponse } from '@kbn/search-types';
++import type {
++  IKibanaSearchRequest,
++  IKibanaSearchResponse,
++  ISearchOptions,
++} from '@kbn/search-types';
+@@ -11 +15 @@
+-import { tap } from 'rxjs';
++import { filter, firstValueFrom } from 'rxjs';
+@@ -13,0 +18,5 @@
++/**
++ * Runs Kibana searches that can be cancelled with `cancelRequest`, which cancels everything started
++ * by this hook, or with an `abortSignal` passed to `runRequest`, e.g. one shared by several hooks.
++ * Cancelled searches resolve to `null`.
++ */
+@@ -15 +24,56 @@
+-  throw new Error('TODO(kb12)');
++  const { data } = useAiopsAppContext();
++  const abortController = useRef(new AbortController());
++  // Counts the searches in flight, so that a cancelled one doesn't hide the loading state of its successor.
++  const [pendingRequests, setPendingRequests] = useState(0);
++
++  const runRequest = useCallback(
++    async <RequestBody extends IKibanaSearchRequest, ResponseType extends IKibanaSearchResponse>(
++      requestBody: RequestBody,
++      { abortSignal, ...options }: ISearchOptions = {}
++    ): Promise<ResponseType | null> => {
++      if (abortSignal?.aborted) {
++        return null;
++      }
++
++      const hookSignal = abortController.current.signal;
++      const requestController = new AbortController();
++      const abortRequest = () => requestController.abort();
++      hookSignal.addEventListener('abort', abortRequest);
++      abortSignal?.addEventListener('abort', abortRequest);
++
++      setPendingRequests((count) => count + 1);
++
++      try {
++        const response = await firstValueFrom(
++          data.search
++            .search<RequestBody, ResponseType>(requestBody, {
++              ...options,
++              abortSignal: requestController.signal,
++            })
++            // Ignore partial results for now.
++            // An issue with the search function means partial results are not being returned correctly.
++            .pipe(filter((result) => !isRunningResponse(result)))
++        );
++
++        // The response can still arrive after the search has been cancelled.
++        return requestController.signal.aborted ? null : response;
++      } catch (error) {
++        if (requestController.signal.aborted || error.name === 'AbortError') {
++          return null;
++        }
++        throw error;
++      } finally {
++        hookSignal.removeEventListener('abort', abortRequest);
++        abortSignal?.removeEventListener('abort', abortRequest);
++        setPendingRequests((count) => count - 1);
++      }
++    },
++    [data.search]
++  );
++
++  const cancelRequest = useCallback(() => {
++    abortController.current.abort();
++    abortController.current = new AbortController();
++  }, []);
++
++  return { runRequest, cancelRequest, isLoading: pendingRequests > 0 };
+---- C runner with the lock
+@@ -8,4 +8 @@
+-import { useCallback, useRef, useState } from 'react';
+-import type { IKibanaSearchRequest, IKibanaSearchResponse } from '@kbn/search-types';
+-import { isRunningResponse } from '@kbn/data-plugin/common';
+-import { tap } from 'rxjs';
++import { useCancellableSearch as useMlCancellableSearch } from '@kbn/ml-cancellable-search';
+@@ -15 +12,3 @@
+-  throw new Error('TODO(kb12)');
++  const { data } = useAiopsAppContext();
++
++  return useMlCancellableSearch(data);

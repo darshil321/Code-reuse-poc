@@ -1,0 +1,129 @@
+Search over many projects (25 December 2026), made with tests/benchmark.py run --working-in PROJECT, one of the small ones.
+13 projects loaded at once, 342,000 functions: airflow, backstage, grafana, kibana, kubernetes, sentry and 7 smaller private ones.
+todo_only and with_terms: asked from inside the project that holds the answer.
+others_*: the same question asked by somebody working on another project, searched among all functions of the 12 other projects.
+"with the right function taken out": the label when the answer does not exist any more. Some of the "strong" ones are another function
+that does the same job (extractTextFromReactNode for getNodeText).
+
+The test questions were run twice. org_test: the first run, code as in frozen_before_test_v3.txt. org_test2: after a code review found
+defects, code as in code_at_last_test_run_v3.txt. No weight was changed for either, and nothing was changed because of the first run's
+scores. The README gives the second run.
+
+TEST, 38 questions
+test, todo_only, 38 questions
+                            top1    top3    top5   top10   top50  top200     MRR   sec
+org_test                       6      13      15      17      19      24   0.268  2.54
+  first result called weak: 38, right 6
+org_test2                      6      13      15      17      19      24   0.268  1.33
+  first result called weak: 38, right 6
+top5 change org_test to org_test2: +0 (95% interval +0 to +0)
+
+test, with_terms, 38 questions
+                            top1    top3    top5   top10   top50  top200     MRR   sec
+org_test                      20      25      27      28      34      36   0.611  1.34
+  first result called strong: 17, right 15
+  first result called likely: 5, right 3
+  first result called weak: 16, right 2
+org_test2                     19      25      27      28      34      36   0.598  0.70
+  first result called strong: 16, right 14
+  first result called likely: 5, right 3
+  first result called weak: 17, right 2
+top5 change org_test to org_test2: +0 (95% interval +0 to +0)
+
+test, others_todo_only, 38 questions
+                            top1    top3    top5   top10   top50  top200     MRR   sec
+org_test                       6      12      13      14      16      19   0.249  2.53
+  first result called weak: 38, right 6
+  with the right function taken out: strong 0, likely 0, weak 38
+org_test2                      6      12      13      14      16      19   0.249  1.33
+  first result called weak: 38, right 6
+  with the right function taken out: strong 0, likely 0, weak 38
+top5 change org_test to org_test2: +0 (95% interval +0 to +0)
+
+test, others_with_terms, 38 questions
+                            top1    top3    top5   top10   top50  top200     MRR   sec
+org_test                      17      22      25      26      31      36   0.534  1.28
+  first result called strong: 12, right 11
+  first result called likely: 8, right 4
+  first result called weak: 18, right 2
+  with the right function taken out: strong 4, likely 7, weak 27
+org_test2                     17      22      25      26      31      36   0.534  0.69
+  first result called strong: 12, right 11
+  first result called likely: 7, right 4
+  first result called weak: 19, right 2
+  with the right function taken out: strong 3, likely 7, weak 28
+top5 change org_test to org_test2: +0 (95% interval +0 to +0)
+
+TEST, each project loaded alone, final code (final_v2 is the code of search_scores_v2.txt)
+test, todo_only, 38 questions
+                            top1    top3    top5   top10   top50  top200     MRR   sec
+final_v2                       6      13      15      17      19      25   0.268  6.21
+  first result called weak: 38, right 6
+alone_test                     6      13      15      17      19      25   0.268  1.78
+  first result called weak: 38, right 6
+top5 change final_v2 to alone_test: +0 (95% interval +0 to +0)
+
+test, with_terms, 38 questions
+                            top1    top3    top5   top10   top50  top200     MRR   sec
+final_v2                      20      25      27      28      35      36   0.610  3.61
+  first result called strong: 16, right 14
+  first result called likely: 6, right 4
+  first result called weak: 16, right 2
+alone_test                    19      25      27      28      35      36   0.598  0.95
+  first result called strong: 16, right 14
+  first result called likely: 5, right 3
+  first result called weak: 17, right 2
+top5 change final_v2 to alone_test: +0 (95% interval +0 to +0)
+
+PRACTICE AND DEV, 76 questions, final code
+practice, todo_only, 64 questions
+                            top1    top3    top5   top10   top50  top200     MRR   sec
+org2                          22      28      32      34      40      41   0.411  1.19
+  first result called weak: 64, right 22
+
+practice, with_terms, 64 questions
+                            top1    top3    top5   top10   top50  top200     MRR   sec
+org2                          53      63      63      63      64      64   0.892  0.62
+  first result called strong: 30, right 30
+  first result called likely: 13, right 12
+  first result called weak: 21, right 11
+
+practice, others_todo_only, 64 questions
+                            top1    top3    top5   top10   top50  top200     MRR   sec
+org2                          17      21      21      22      26      34   0.300  1.21
+  first result called weak: 64, right 17
+  with the right function taken out: strong 0, likely 0, weak 64
+
+practice, others_with_terms, 64 questions
+                            top1    top3    top5   top10   top50  top200     MRR   sec
+org2                          48      57      61      61      63      64   0.825  0.62
+  first result called strong: 24, right 23
+  first result called likely: 14, right 12
+  first result called weak: 26, right 13
+  with the right function taken out: strong 5, likely 11, weak 48
+
+dev, todo_only, 12 questions
+                            top1    top3    top5   top10   top50  top200     MRR   sec
+org2                           0       0       0       1       1       2   0.013  1.21
+  first result called weak: 12, right 0
+
+dev, with_terms, 12 questions
+                            top1    top3    top5   top10   top50  top200     MRR   sec
+org2                           4       7       9       9      10      11   0.502  0.61
+  first result called strong: 2, right 1
+  first result called likely: 3, right 2
+  first result called weak: 7, right 1
+
+dev, others_todo_only, 12 questions
+                            top1    top3    top5   top10   top50  top200     MRR   sec
+org2                           0       0       0       0       1       2   0.004  1.16
+  first result called weak: 12, right 0
+  with the right function taken out: strong 0, likely 0, weak 12
+
+dev, others_with_terms, 12 questions
+                            top1    top3    top5   top10   top50  top200     MRR   sec
+org2                           3       5       6       8      10      11   0.391  0.61
+  first result called strong: 2, right 1
+  first result called likely: 3, right 1
+  first result called weak: 7, right 1
+  with the right function taken out: strong 1, likely 2, weak 9

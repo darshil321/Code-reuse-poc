@@ -1,0 +1,761 @@
+{
+ "af1": {
+  "names": [
+   "get_secret",
+   "access_secret",
+   "read_secret_value",
+   "fetch_secret_payload",
+   "get_credentials_by_id"
+  ],
+  "phrases": [
+   "read a stored secret by its identifier and decode it",
+   "look up a credential and raise not found if missing",
+   "fetch the latest version of a sensitive value as text"
+  ],
+  "draft": "def get_secret(secret_id: str, project_id: str) -> str:\n    \"\"\"Return the latest version of a secret as plain text.\"\"\"\n    client = SecretManagerServiceClient()\n    name = f\"projects/{project_id}/secrets/{secret_id}/versions/latest\"\n    try:\n        response = client.access_secret_version(request={\"name\": name})\n    except NotFound as err:\n        raise NotFound(f\"Secret '{secret_id}' was not found\") from err\n    return response.payload.data.decode(\"utf-8\")\n"
+ },
+ "bs1": {
+  "names": [
+   "flattenFeatures",
+   "resolveFeatureLoaders",
+   "loadFeatures",
+   "expandFeatures",
+   "resolveAsyncFeatures",
+   "collectFeatures"
+  ],
+  "phrases": [
+   "recursively expand lazy loaders into a flat list of items",
+   "resolve async providers and merge their results with plain items",
+   "load nested modules and throw on an unsupported version"
+  ],
+  "draft": "async function resolveFeatures(entries: Array<Feature | FeatureLoader>, config: Config): Promise<Feature[]> {\n  const result: Feature[] = [];\n  for (const entry of entries) {\n    if (!isFeatureLoader(entry)) {\n      result.push(entry);\n      continue;\n    }\n    if (entry.version !== 'v1') throw new Error(`Unsupported feature loader version: ${entry.version}`);\n    if (typeof entry.loader !== 'function') throw new Error('Feature loader is missing a loader function');\n    const { features } = await entry.loader({ config });\n    result.push(...(await resolveFeatures(features, config)));\n  }\n  return result;\n}\n"
+ },
+ "gr1": {
+  "names": [
+   "mockFeatureToggle",
+   "setFeatureFlag",
+   "stubFeatureFlagClient",
+   "overrideFeatureToggle",
+   "setupFeatureFlagMock"
+  ],
+  "phrases": [
+   "override one feature flag in a test and keep other defaults",
+   "mock the flag client to return a fixed boolean value",
+   "turn a single toggle on or off for unit tests"
+  ],
+  "draft": "function setAnnotationsToggle(enabled: boolean) {\n  jest.mocked(getFeatureFlagClient).mockReturnValue({\n    getBooleanValue: (flag: string, defaultValue: boolean) => {\n      if (flag === 'annotationsClient') {\n        return enabled;\n      }\n      return defaultValue;\n    },\n  } as unknown as Client);\n}\n"
+ },
+ "gr2": {
+  "names": [
+   "CloseButton",
+   "TooltipCloseButton",
+   "DismissButton",
+   "IconButton",
+   "HeaderCloseButton"
+  ],
+  "phrases": [
+   "small icon button that closes a popup or panel",
+   "dismiss control with a translated hint and forwarded ref",
+   "clickable x icon placed in a header"
+  ],
+  "draft": "export const CloseButton = React.forwardRef<HTMLButtonElement, CloseButtonProps>(\n  ({ onClick, style }, ref) => {\n    return (\n      <IconButton\n        ref={ref}\n        name=\"times\"\n        size=\"md\"\n        tooltip={t('tooltip.close', 'Close')}\n        onClick={onClick}\n        style={style}\n      />\n    );\n  }\n);\nCloseButton.displayName = 'CloseButton';\n"
+ },
+ "gr3": {
+  "names": [
+   "useSplitPane",
+   "useResizablePanes",
+   "useDragResize",
+   "usePaneDivider",
+   "useResizeHandle",
+   "useSplitRatio"
+  ],
+  "phrases": [
+   "hook for resizing two adjacent areas by dragging a handle",
+   "track a clamped size ratio while the pointer moves",
+   "capture pointer events on a separator to adjust proportions"
+  ],
+  "draft": "export function useSplitPane({ direction, initialRatio = 0.5, min = 0.1, max = 0.9, getInitialRatio }: Options) {\n  const containerRef = useRef<HTMLDivElement>(null);\n  const [ratio, setRatio] = useState(initialRatio);\n  useLayoutEffect(() => {\n    if (containerRef.current && getInitialRatio) {\n      setRatio(clamp(getInitialRatio(containerRef.current.getBoundingClientRect()), min, max));\n    }\n  }, []);\n  const onPointerDown = (e: React.PointerEvent) => e.currentTarget.setPointerCapture(e.pointerId);\n  const onPointerMove = (e: React.PointerEvent) => {\n    if (!e.currentTarget.hasPointerCapture(e.pointerId) || !containerRef.current) return;\n    const rect = containerRef.current.getBoundingClientRect();\n    const next = direction === 'row' ? (e.clientX - rect.left) / rect.width : (e.clientY - rect.top) / rect.height;\n    setRatio(clamp(next, min, max));\n  };\n  return { containerRef, ratio, dividerProps: { onPointerDown, onPointerMove } };\n}\n"
+ },
+ "gr4": {
+  "names": [
+   "getErrorMessage",
+   "extractErrorMessage",
+   "getCreateErrorMessage",
+   "parseApiError",
+   "formatFetchError"
+  ],
+  "phrases": [
+   "get a readable message from a failed server response",
+   "extract error text from a response body with a fallback",
+   "turn an unknown request error into text for the user"
+  ],
+  "draft": "function getCreateErrorMessage(error: unknown): string {\n  const fallback = t('documents.create-error', 'Failed to create the document.');\n  if (typeof error !== 'object' || error === null || !('data' in error)) {\n    return fallback;\n  }\n  const data = (error as { data?: { message?: unknown } }).data;\n  if (typeof data?.message === 'string' && data.message.length > 0) {\n    return data.message;\n  }\n  return fallback;\n}\n"
+ },
+ "gr5": {
+  "names": [
+   "canReadContactPoints",
+   "canViewReceivers",
+   "hasContactPointsReadPermission",
+   "hasAnyPermission",
+   "getContactPointPermissions"
+  ],
+  "phrases": [
+   "check whether the current user has read access",
+   "allow access when any one of several permissions is held",
+   "permission helper that combines a broad and a narrow right"
+  ],
+  "draft": "export function canReadContactPoints(): boolean {\n  const permissions = [\n    AccessControlAction.AlertingNotificationsRead,\n    AccessControlAction.AlertingReceiversRead,\n  ];\n  return permissions.some((action) => contextSrv.hasPermission(action));\n}\n"
+ },
+ "gr6": {
+  "names": [
+   "PageLoader",
+   "FullPageLoader",
+   "RouteLoadingFallback",
+   "BouncingLogoLoader",
+   "LoadingScreen",
+   "SplashLoader"
+  ],
+  "phrases": [
+   "full screen loading indicator shown while a page loads",
+   "suspense fallback with an animated logo centered on screen",
+   "placeholder displayed while lazily loaded code is fetched"
+  ],
+  "draft": "export function FullPageLoader() {\n  const styles = useStyles2(getStyles, Boolean(config.featureToggles.visualRefresh));\n  return (\n    <div className={styles.container} aria-live=\"polite\" aria-busy>\n      <div className={styles.bounce}>\n        <img src={logoUrl} alt={t('loader.alt', 'Loading')} className={styles.logo} />\n      </div>\n    </div>\n  );\n}\n"
+ },
+ "gr7": {
+  "names": [
+   "matcherToTuple",
+   "toObjectMatcher",
+   "convertMatcher",
+   "matcherToOperator",
+   "normalizeMatcher"
+  ],
+  "phrases": [
+   "convert a matcher object into a name operator value tuple",
+   "derive a comparison operator from equality and regex flags",
+   "translate a label filter between two representations"
+  ],
+  "draft": "export function matcherToTuple(matcher: Matcher): [string, MatcherOperator, string] {\n  const { name, value, isEqual = true, isRegex } = matcher;\n  if (isRegex) {\n    return [name, isEqual ? MatcherOperator.regex : MatcherOperator.notRegex, value];\n  }\n  return [name, isEqual ? MatcherOperator.equal : MatcherOperator.notEqual, value];\n}\n"
+ },
+ "gr8": {
+  "names": [
+   "isRecord",
+   "isPlainObject",
+   "isObject",
+   "isKeyedObject",
+   "isStringRecord"
+  ],
+  "phrases": [
+   "type guard that checks an unknown value is an object",
+   "tell plain objects apart from arrays null and primitives",
+   "narrow untrusted input to a string keyed record"
+  ],
+  "draft": "export function isRecord(value: unknown): value is Record<string, unknown> {\n  if (value === null || typeof value !== 'object') {\n    return false;\n  }\n  return !Array.isArray(value);\n}\n"
+ },
+ "gr9": {
+  "names": [
+   "getPanelBoundingBox",
+   "getPanelPosition",
+   "getPanelRect",
+   "getElementBox",
+   "findPanelBox"
+  ],
+  "phrases": [
+   "get the position and size of an element by title",
+   "locate a tile in the page and read its bounding box",
+   "test helper that measures where something is rendered"
+  ],
+  "draft": "export async function getPanelBox(page: Page, title: string | RegExp) {\n  const panel = page\n    .getByTestId(/^panel-container/)\n    .filter({ has: page.getByRole('heading', { name: title }) })\n    .first();\n  await expect(panel).toBeVisible();\n  const box = await panel.boundingBox();\n  if (!box) {\n    throw new Error(`Panel \"${title}\" has no bounding box`);\n  }\n  return box;\n}\n"
+ },
+ "gr10": {
+  "names": [
+   "dragPanelTo",
+   "movePanel",
+   "dragAndDropPanel",
+   "dragPanelOnto",
+   "swapPanels"
+  ],
+  "phrases": [
+   "drag one element by its header and drop it on another",
+   "test step that moves a tile using the mouse",
+   "simulate drag and drop between two titled items"
+  ],
+  "draft": "export async function movePanel(page: Page, source: string | RegExp, target: string | RegExp) {\n  const from = await getPanelHeader(page, source).boundingBox();\n  const to = await getPanelHeader(page, target).boundingBox();\n  if (!from || !to) {\n    throw new Error('Could not find the source or target panel header');\n  }\n  await page.mouse.move(from.x + from.width / 2, from.y + from.height / 2);\n  await page.mouse.down();\n  await page.mouse.move(to.x + to.width / 2, to.y + to.height / 2, { steps: 10 });\n  await page.mouse.up();\n}\n"
+ },
+ "gr11": {
+  "names": [
+   "SuggestionsPortal",
+   "Portal",
+   "TypeaheadPortal",
+   "AutocompletePopup",
+   "BodyPortal",
+   "DropdownPortal"
+  ],
+  "phrases": [
+   "render children into a container appended to the document body",
+   "popup container positioned by the caller and removed on unmount",
+   "mount a floating list outside its parent to avoid clipping"
+  ],
+  "draft": "export class SuggestionsPortal extends React.PureComponent<PortalProps> {\n  node: HTMLElement;\n  constructor(props: PortalProps) {\n    super(props);\n    const { index = 0, origin = 'query' } = props;\n    this.node = document.createElement('div');\n    this.node.classList.add('suggestions', `suggestions-${origin}-${index}`);\n    document.body.appendChild(this.node);\n  }\n  componentWillUnmount() {\n    document.body.removeChild(this.node);\n  }\n  render() {\n    if (!this.props.isOpen) return null;\n    this.node.classList.add('suggestions--open');\n    return ReactDOM.createPortal(<div style={this.props.style}>{this.props.children}</div>, this.node);\n  }\n}\n"
+ },
+ "kb1": {
+  "names": [
+   "toError",
+   "ensureError",
+   "normalizeError",
+   "asError",
+   "coerceToError"
+  ],
+  "phrases": [
+   "convert any thrown value into a proper error object",
+   "keep real errors and wrap everything else with a message",
+   "normalise an unknown failure caught in a try block"
+  ],
+  "draft": "function toError(error: unknown): Error {\n  if (error instanceof Error) {\n    return error;\n  }\n  return new Error(\n    i18n.translate('unitDefinition.requestFailed', {\n      defaultMessage: 'The unit definition request failed',\n    })\n  );\n}\n"
+ },
+ "kb2": {
+  "names": [
+   "getBindChannelPath",
+   "buildChannelBindingUrl",
+   "getChannelRoute",
+   "bindChannelPath",
+   "getChannelApiPath"
+  ],
+  "phrases": [
+   "build an internal api path from an identifier",
+   "fill the id into a route template and encode it",
+   "return the request url for a single resource action"
+  ],
+  "draft": "const INTERNAL_CHANNELS_BASE = '/internal/integrations/channels';\n\nexport const getBindChannelPath = (channelId: string): string => {\n  if (!channelId) {\n    throw new Error('channelId is required');\n  }\n  return `${INTERNAL_CHANNELS_BASE}/${encodeURIComponent(channelId)}/_bind`;\n};\n"
+ },
+ "kb3": {
+  "names": [
+   "ensureListExists",
+   "createBlocklist",
+   "createListIfNotExists",
+   "ensureExceptionList",
+   "setupBlocklistContainer"
+  ],
+  "phrases": [
+   "create a container if it does not already exist",
+   "post a resource and ignore the conflict response",
+   "make sure a shared list is present before adding entries"
+  ],
+  "draft": "async function ensureBlocklist(client: ApiClient): Promise<void> {\n  try {\n    await client.request({\n      method: 'POST',\n      path: '/api/exception_lists',\n      body: {\n        list_id: BLOCKLIST_ID,\n        name: BLOCKLIST_NAME,\n        description: BLOCKLIST_DESCRIPTION,\n        type: 'endpoint_blocklists',\n        namespace_type: 'agnostic',\n      },\n    });\n  } catch (error) {\n    if (error.response?.status !== 409) throw error;\n  }\n}\n"
+ },
+ "kb4": {
+  "names": [
+   "createActionsRegistryMock",
+   "createMockActionsRegistry",
+   "buildFakeRegistry",
+   "createActionsSetupMock",
+   "getRegistryStub"
+  ],
+  "phrases": [
+   "create a fresh mock registry for each test",
+   "fake plugin contract with spied registration functions",
+   "factory returning a stub object made of jest functions"
+  ],
+  "draft": "const createActionsRegistryMock = () => {\n  const registerEventEmitter = jest.fn();\n  const registry = {\n    registerType: jest.fn(),\n    registerEventEmitter,\n    isActionTypeEnabled: jest.fn().mockReturnValue(true),\n  };\n  return { registry: registry as unknown as ActionsSetupContract, registerEventEmitter };\n};\n"
+ },
+ "kb5": {
+  "names": [
+   "createToolingLogger",
+   "createTestLogger",
+   "toLogger",
+   "wrapToolingLog",
+   "createLoggerAdapter"
+  ],
+  "phrases": [
+   "adapt the test output log to the logger interface",
+   "send messages of every level to debug output",
+   "stand in logger with stubbed methods for integration tests"
+  ],
+  "draft": "export function createTestLogger(log: ToolingLog): Logger {\n  const write = (message: string | Error, meta?: object) => {\n    const text = message instanceof Error ? message.stack ?? message.message : message;\n    log.debug(meta ? `${text} ${JSON.stringify(meta)}` : text);\n  };\n  const logger: Logger = {\n    trace: write, debug: write, info: write, warn: write, error: write, fatal: write,\n    log: () => {},\n    isLevelEnabled: () => true,\n    get: () => logger,\n  };\n  return logger;\n}\n"
+ },
+ "kb6": {
+  "names": [
+   "findStepByName",
+   "getStepInfo",
+   "findNestedStep",
+   "getStepTypeByName",
+   "resolveStepType"
+  ],
+  "phrases": [
+   "recursively search a tree of steps for a matching name",
+   "walk nested branches and return details of the matching node",
+   "find an item by name in a deeply nested definition"
+  ],
+  "draft": "function findStepInfo(steps: unknown, name: string): StepInfo | undefined {\n  if (!Array.isArray(steps)) return undefined;\n  for (const step of steps) {\n    if (!step || typeof step !== 'object') continue;\n    if (step.name === name) {\n      if (typeof step.type !== 'string') return undefined;\n      const connectorType = step['connector-id'] ? step.type.split('.')[0] : undefined;\n      return { stepType: step.type, ...(connectorType && { connectorType }) };\n    }\n    const nested =\n      findStepInfo(step.steps, name) ??\n      findStepInfo(step.else, name) ??\n      findStepInfo(step['on-failure']?.fallback, name);\n    if (nested) return nested;\n  }\n  return undefined;\n}\n"
+ },
+ "kb7": {
+  "names": [
+   "selectQuickRange",
+   "setCommonlyUsedTime",
+   "pickPresetTimeRange",
+   "setDatePreset",
+   "selectRelativeTimeRange"
+  ],
+  "phrases": [
+   "pick a preset date range from a menu in a test",
+   "click an option by visible text then wait for loading",
+   "page object method that changes the selected time window"
+  ],
+  "draft": "async selectTimePreset(label: string) {\n  await this.page.testSubj.click('datePickerToggleQuickMenuButton');\n  const menu = this.page.testSubj.locator('datePickerQuickMenu');\n  await menu.waitFor({ state: 'visible' });\n  await menu.getByRole('button', { name: label, exact: true }).click();\n  await this.waitForTableToLoad();\n}\n"
+ },
+ "kb8": {
+  "names": [
+   "formatBadgeCount",
+   "getCappedCount",
+   "CountBadge",
+   "displayCount",
+   "truncateCount",
+   "formatCountWithMax"
+  ],
+  "phrases": [
+   "cap a displayed number at a maximum with a plus sign",
+   "format a counter so that it stays short",
+   "show the exact value until it exceeds a limit"
+  ],
+  "draft": "const MAX_COUNT = 99;\n\nexport const formatBadgeCount = (count: number, max: number = MAX_COUNT): string => {\n  if (count > max) {\n    return `+${max}`;\n  }\n  return String(count);\n};\n\nexport const CountBadge = ({ count }: { count: number }) => (\n  <EuiBadge color=\"hollow\">{formatBadgeCount(count)}</EuiBadge>\n);\n"
+ },
+ "kb9": {
+  "names": [
+   "isColumnOfType",
+   "isOperationType",
+   "hasOperationType",
+   "isColumnWithOperation",
+   "columnIsOperation"
+  ],
+  "phrases": [
+   "type guard that narrows an object by its operation name",
+   "check whether a column uses the given kind of operation",
+   "compare a discriminator field and narrow the generic type"
+  ],
+  "draft": "export function isColumnOfType<C extends GenericColumn>(\n  type: C['operationType'],\n  column: GenericColumn | undefined\n): column is C {\n  if (!column) {\n    return false;\n  }\n  return column.operationType === type;\n}\n"
+ },
+ "kb10": {
+  "names": [
+   "validateCommand",
+   "validateCommandArguments",
+   "validate",
+   "getCommandErrors",
+   "checkArguments"
+  ],
+  "phrases": [
+   "run the default argument checks and return error messages",
+   "validate every argument of a parsed statement",
+   "collect diagnostics for a syntax node using known fields"
+  ],
+  "draft": "export const validate = (\n  command: AstCommand,\n  ast: AstCommand[],\n  context?: CommandContext,\n  callbacks?: CommandCallbacks\n): EditorMessage[] => {\n  const messages: EditorMessage[] = [];\n  for (const arg of command.args) {\n    messages.push(...validateArgument(arg, command, ast, context, callbacks));\n  }\n  return messages;\n};\n"
+ },
+ "kb11": {
+  "names": [
+   "mergeAttachmentRefs",
+   "dedupeReferences",
+   "combineRefs",
+   "mergeUniqueRefs",
+   "mergeAttachments"
+  ],
+  "phrases": [
+   "merge two lists without duplicates and keep the newer entry",
+   "deduplicate references by a composite key",
+   "combine previous and new items or return undefined when empty"
+  ],
+  "draft": "export const mergeAttachmentRefs = (\n  existing: AttachmentRef[] = [],\n  incoming: AttachmentRef[] = []\n): AttachmentRef[] | undefined => {\n  const byKey = new Map<string, AttachmentRef>();\n  for (const ref of [...existing, ...incoming]) {\n    const actor = ref.actor ?? 'system';\n    byKey.set(`${ref.attachment_id}:${ref.version}:${actor}`, ref);\n  }\n  return byKey.size > 0 ? Array.from(byKey.values()) : undefined;\n};\n"
+ },
+ "kb12": {
+  "names": [
+   "useSearch",
+   "useCancellableSearch",
+   "useAsyncSearch",
+   "useSearchRequest",
+   "useAbortableQuery",
+   "useDataSearch"
+  ],
+  "phrases": [
+   "react hook that runs a request with loading and cancel",
+   "wrap an observable search in a promise with abort support",
+   "cancel an in flight query and ignore late responses"
+  ],
+  "draft": "export const useCancellableSearch = (sharedController?: AbortController) => {\n  const { data } = useServices();\n  const [isLoading, setIsLoading] = useState(false);\n  const controllerRef = useRef(new AbortController());\n  const cancel = useCallback(() => controllerRef.current.abort(), []);\n  const search = useCallback(<T>(params: SearchParams): Promise<T | {}> => {\n    const controller = sharedController ?? (controllerRef.current = new AbortController());\n    setIsLoading(true);\n    return new Promise<T | {}>((resolve, reject) => {\n      controller.signal.addEventListener('abort', () => resolve({}));\n      data.search.search(params, { abortSignal: controller.signal }).subscribe({\n        next: (res) => !res.isRunning && resolve(controller.signal.aborted ? {} : (res.rawResponse as T)),\n        error: (err) => (controller.signal.aborted ? resolve({}) : reject(err)),\n      });\n    }).finally(() => setIsLoading(false));\n  }, [data, sharedController]);\n  return { search, cancel, isLoading };\n};\n"
+ },
+ "kb13": {
+  "names": [
+   "fromApiTab",
+   "transformTabIn",
+   "toStoredTab",
+   "convertTabToState",
+   "tabApiToSaved",
+   "serializeTab"
+  ],
+  "phrases": [
+   "convert an api object into its stored representation",
+   "map a discriminated union to saved attributes with defaults",
+   "transform incoming data and omit fields that are unset"
+  ],
+  "draft": "export function toStoredTab(tab: ApiTab): StoredTab {\n  const common = { sort: tab.sort ?? [], columns: tab.columns ?? [] };\n  if (isTextQueryTab(tab) || isMetricsTab(tab)) {\n    return { ...common, searchSource: { query: tab.query } };\n  }\n  return {\n    ...common,\n    viewMode: tab.view_mode ?? VIEW_MODE.DOCUMENT_LEVEL,\n    searchSource: {\n      filter: tab.filters ?? [],\n      ...(tab.query && { query: tab.query }),\n    },\n    ...(tab.sample_size !== undefined && { sampleSize: tab.sample_size }),\n  };\n}\n"
+ },
+ "kb14": {
+  "names": [
+   "withTimeout",
+   "rejectAfter",
+   "promiseTimeout",
+   "raceWithTimeout",
+   "waitWithTimeout"
+  ],
+  "phrases": [
+   "reject a pending promise after a time limit",
+   "race an async result against a timer with a custom message",
+   "stop waiting and throw once a deadline passes"
+  ],
+  "draft": "async function withTimeout<T>(promise: Promise<T>, timeoutMs: number, message: string): Promise<T> {\n  let timer: NodeJS.Timeout | undefined;\n  const timeout = new Promise<never>((_, reject) => {\n    timer = setTimeout(() => reject(new Error(message)), timeoutMs);\n  });\n  try {\n    return await Promise.race([promise, timeout]);\n  } finally {\n    clearTimeout(timer);\n  }\n}\n"
+ },
+ "kb15": {
+  "names": [
+   "runWithTimeout",
+   "withTimeout",
+   "executeWithDeadline",
+   "timeoutAfter",
+   "callWithTimeout"
+  ],
+  "phrases": [
+   "run an async function and fail if it takes too long",
+   "limit how long a task may run with a default",
+   "throw a caller supplied message when a job does not finish"
+  ],
+  "draft": "const DEFAULT_TIMEOUT_MS = 5000;\n\nexport async function runWithTimeout<T>(\n  fn: () => Promise<T>,\n  errorMessage: string,\n  timeoutMs: number = DEFAULT_TIMEOUT_MS\n): Promise<T> {\n  let handle: NodeJS.Timeout;\n  const deadline = new Promise<never>((_, reject) => {\n    handle = setTimeout(() => reject(new Error(errorMessage)), timeoutMs);\n  });\n  return Promise.race([fn(), deadline]).finally(() => clearTimeout(handle));\n}\n"
+ },
+ "kb16": {
+  "names": [
+   "checkA11y",
+   "runAxeScan",
+   "runAccessibilityCheck",
+   "scanPageForA11yViolations",
+   "analyzeAccessibility"
+  ],
+  "phrases": [
+   "scan the current page for accessibility violations",
+   "run an audit with include and exclude selectors and timeout",
+   "return only issues at the chosen severity levels"
+  ],
+  "draft": "export async function checkA11y(\n  page: Page,\n  { include = [], exclude = [], timeoutMs = 10_000 }: A11yOptions = {}\n): Promise<{ violations: string[] }> {\n  let builder = new AxeBuilder({ page }).withTags(A11Y_TAGS);\n  include.forEach((selector) => (builder = builder.include(selector)));\n  exclude.forEach((selector) => (builder = builder.exclude(selector)));\n  const timeout = new Promise<never>((_, reject) =>\n    setTimeout(() => reject(new Error(`Accessibility scan timed out after ${timeoutMs}ms`)), timeoutMs)\n  );\n  const { violations } = await Promise.race([builder.analyze(), timeout]);\n  return {\n    violations: violations.filter((v) => v.impact && IMPACT_LEVELS.includes(v.impact)).map(formatViolation),\n  };\n}\n"
+ },
+ "kb17": {
+  "names": [
+   "readYamlFile",
+   "loadYaml",
+   "parseYamlFile",
+   "getYamlConfig",
+   "readYaml"
+  ],
+  "phrases": [
+   "read a yaml file from disk and parse it",
+   "load structured configuration from a path",
+   "return the parsed contents of a text file"
+  ],
+  "draft": "import fs from 'fs';\nimport yaml from 'js-yaml';\n\nexport function readYamlFile<T = Record<string, unknown>>(filePath: string): T {\n  const contents = fs.readFileSync(filePath, 'utf8');\n  try {\n    return yaml.load(contents) as T;\n  } catch (error) {\n    throw new Error(`Failed to parse YAML file ${filePath}: ${error.message}`);\n  }\n}\n"
+ },
+ "kb18": {
+  "names": [
+   "getAlertsIndex",
+   "getAlertsIndexName",
+   "buildAlertsIndexPattern",
+   "getIndexForSpace",
+   "alertsIndexForSpace"
+  ],
+  "phrases": [
+   "build an index name from a tenant identifier",
+   "append the namespace id to a fixed prefix",
+   "return where records are stored for a given space"
+  ],
+  "draft": "const ALERTS_INDEX_PREFIX = '.alerts-security.alerts';\nconst DEFAULT_SPACE_ID = 'default';\n\nexport const getAlertsIndex = (spaceId?: string): string => {\n  return `${ALERTS_INDEX_PREFIX}-${spaceId || DEFAULT_SPACE_ID}`;\n};\n"
+ },
+ "k81": {
+  "names": [
+   "FindContainerByName",
+   "GetContainer",
+   "findContainerInPod",
+   "getContainerSpec",
+   "LookupContainer"
+  ],
+  "phrases": [
+   "find a container in a spec by its name",
+   "search two slices in order and return a pointer",
+   "look up a named entry or return nil"
+  ],
+  "draft": "func findContainer(pod *v1.Pod, name string) *v1.Container {\n\tfor i := range pod.Spec.Containers {\n\t\tif pod.Spec.Containers[i].Name == name {\n\t\t\treturn &pod.Spec.Containers[i]\n\t\t}\n\t}\n\tfor i := range pod.Spec.InitContainers {\n\t\tif pod.Spec.InitContainers[i].Name == name {\n\t\t\treturn &pod.Spec.InitContainers[i]\n\t\t}\n\t}\n\treturn nil\n}\n"
+ },
+ "k82": {
+  "names": [
+   "IsSidecarContainer",
+   "isSidecarInitContainer",
+   "HasAlwaysRestartPolicy",
+   "isAlwaysRestarted",
+   "IsLongRunningInitContainer"
+  ],
+  "phrases": [
+   "check whether a container restart policy is always",
+   "nil safe predicate on an optional policy field",
+   "tell long running helpers apart from one shot setup steps"
+  ],
+  "draft": "func isSidecarInitContainer(container *v1.Container) bool {\n\tif container == nil {\n\t\treturn false\n\t}\n\tif container.RestartPolicy == nil {\n\t\treturn false\n\t}\n\treturn *container.RestartPolicy == v1.ContainerRestartPolicyAlways\n}\n"
+ },
+ "k83": {
+  "names": [
+   "getSidecarContainers",
+   "getRestartableInitContainers",
+   "listSidecars",
+   "filterSidecarContainers",
+   "sidecarInitContainers"
+  ],
+  "phrases": [
+   "filter a list to the entries that keep running",
+   "collect containers matching a restart policy in original order",
+   "return the subset of setup containers that can restart"
+  ],
+  "draft": "func getSidecarContainers(pod *v1.Pod) []v1.Container {\n\tvar sidecars []v1.Container\n\tfor _, c := range pod.Spec.InitContainers {\n\t\tif c.RestartPolicy != nil && *c.RestartPolicy == v1.ContainerRestartPolicyAlways {\n\t\t\tsidecars = append(sidecars, c)\n\t\t}\n\t}\n\treturn sidecars\n}\n"
+ },
+ "k84": {
+  "names": [
+   "parseCPUList",
+   "ParseCPURange",
+   "parseCPUSet",
+   "expandRangeList",
+   "parseIntRanges"
+  ],
+  "phrases": [
+   "expand a comma separated list of ranges into integers",
+   "parse number ranges from text and skip invalid parts",
+   "turn compact range notation into individual ids"
+  ],
+  "draft": "func parseCPUList(s string) []int {\n\tvar cpus []int\n\tfor _, part := range strings.Split(strings.TrimSpace(s), \",\") {\n\t\tlo, hi, isRange := strings.Cut(strings.TrimSpace(part), \"-\")\n\t\tif !isRange {\n\t\t\thi = lo\n\t\t}\n\t\tstart, errStart := strconv.Atoi(strings.TrimSpace(lo))\n\t\tend, errEnd := strconv.Atoi(strings.TrimSpace(hi))\n\t\tif errStart != nil || errEnd != nil {\n\t\t\tcontinue\n\t\t}\n\t\tfor cpu := start; cpu <= end; cpu++ {\n\t\t\tcpus = append(cpus, cpu)\n\t\t}\n\t}\n\treturn cpus\n}\n"
+ },
+ "se1": {
+  "names": [
+   "InfoTooltip",
+   "InfoTip",
+   "HelpIcon",
+   "InfoIconTooltip",
+   "HintIcon"
+  ],
+  "phrases": [
+   "small icon that shows help text on hover",
+   "muted hint marker placed next to a label",
+   "wrap an information symbol in a hover popup"
+  ],
+  "draft": "interface InfoTipProps extends Omit<TooltipProps, 'children'> {\n  size?: IconSize;\n  className?: string;\n}\n\nexport function InfoTip({ title, size = 'sm', className, ...tooltipProps }: InfoTipProps) {\n  return (\n    <Tooltip title={title} {...tooltipProps}>\n      <IconWrapper className={className}>\n        <IconInfo size={size} color=\"subText\" aria-label={t('More information')} />\n      </IconWrapper>\n    </Tooltip>\n  );\n}\n"
+ },
+ "se2": {
+  "names": [
+   "assertNever",
+   "exhaustiveCheck",
+   "assertUnreachable",
+   "unreachable",
+   "checkExhaustive"
+  ],
+  "phrases": [
+   "compile time check that every union member is handled",
+   "accept a never value in the default switch branch",
+   "fail type checking when a case is missing"
+  ],
+  "draft": "/**\n * Call in the default branch of a switch. If a new action type is added and\n * not handled, the argument is no longer `never` and the build fails.\n */\nexport function assertNever(_value: never): void {\n  // Intentionally a no-op at runtime.\n}\n\n// default:\n//   assertNever(action);\n//   return state;\n"
+ },
+ "se3": {
+  "names": [
+   "get_team_id",
+   "extract_team_id",
+   "get_team_id_from_payload",
+   "parse_team_id",
+   "infer_team_id"
+  ],
+  "phrases": [
+   "safely read a nested identifier from a webhook payload",
+   "return none when any part of the data is missing",
+   "extract an id from nested dictionaries without raising"
+  ],
+  "draft": "def get_team_id(data: Mapping[str, Any]) -> str | None:\n    \"\"\"Return the team ID from the payload's channel data, if present.\"\"\"\n    try:\n        team_id = data[\"channelData\"][\"team\"][\"id\"]\n    except (KeyError, TypeError):\n        return None\n    if not isinstance(team_id, str) or not team_id:\n        return None\n    return team_id\n"
+ },
+ "se4": {
+  "names": [
+   "get_integration_id_from_action",
+   "get_integration_from_context",
+   "infer_integration_id",
+   "parse_integration_id",
+   "extract_integration_id"
+  ],
+  "phrases": [
+   "read the owning integration from an interactive action payload",
+   "look up an identifier in returned context or return none",
+   "safely parse an id from button callback data"
+  ],
+  "draft": "def get_integration_from_action(data: Mapping[str, Any]) -> Integration | None:\n    \"\"\"Find the integration referenced in the context of a card action.\"\"\"\n    try:\n        integration_id = int(data[\"value\"][\"payload\"][\"integrationId\"])\n    except (KeyError, TypeError, ValueError):\n        logger.info(\"action.missing-integration-id\")\n        return None\n    return integration_service.get_integration(integration_id=integration_id)\n"
+ },
+ "se5": {
+  "names": [
+   "formatDate",
+   "formatUtcDate",
+   "formatDottedDate",
+   "formatShortDate",
+   "toDateString"
+  ],
+  "phrases": [
+   "format a date as year month day in utc",
+   "render a timestamp as a compact dotted string",
+   "show the same calendar day in every timezone"
+  ],
+  "draft": "function formatDocumentDate(value: string | number | Date): string {\n  const date = new Date(value);\n  const year = date.getUTCFullYear();\n  const month = String(date.getUTCMonth() + 1).padStart(2, '0');\n  const day = String(date.getUTCDate()).padStart(2, '0');\n  return `${year}.${month}.${day}`;\n}\n"
+ },
+ "se6": {
+  "names": [
+   "toArray",
+   "normalizeQueryParam",
+   "decodeList",
+   "ensureArray",
+   "castQueryToArray",
+   "getQueryValues"
+  ],
+  "phrases": [
+   "always return a list from a single or repeated value",
+   "normalise an optional url parameter into an array",
+   "wrap a string in an array and treat null as empty"
+  ],
+  "draft": "function toList(value: string | string[] | null | undefined): string[] {\n  if (value === null || value === undefined) {\n    return [];\n  }\n  return Array.isArray(value) ? value : [value];\n}\n"
+ },
+ "se7": {
+  "names": [
+   "ErrorCount",
+   "ErrorCountCell",
+   "ErrorsCell",
+   "ErrorCell",
+   "IssueCount"
+  ],
+  "phrases": [
+   "table cell that shows a count with red styling",
+   "render zero as muted text and positives with an icon",
+   "display an abbreviated number of failures"
+  ],
+  "draft": "export function ErrorCountCell({ count }: { count: number }) {\n  if (count === 0) {\n    return <Text variant=\"muted\">0</Text>;\n  }\n  return (\n    <Flex align=\"center\" gap=\"xs\" justify=\"end\">\n      <IconFire size=\"xs\" color=\"danger\" />\n      <Text variant=\"danger\">\n        <Count value={count} />\n      </Text>\n    </Flex>\n  );\n}\n"
+ },
+ "se8": {
+  "names": [
+   "TagsList",
+   "EventTags",
+   "KeyValueList",
+   "TagsGrid",
+   "KeyValueGrid",
+   "TagTable"
+  ],
+  "phrases": [
+   "show key value pairs in a responsive two column grid",
+   "list of labels with truncation and an empty message",
+   "simple read only table of names and values"
+  ],
+  "draft": "export function EventTagsList({ tags }: { tags?: Array<{ key: string; value: string } | null> }) {\n  const items = (tags ?? []).filter(defined);\n  if (items.length === 0) {\n    return <Text variant=\"muted\">{t('No tags found')}</Text>;\n  }\n  return (\n    <Grid columns={{ xs: '1fr', md: '1fr 1fr' }} gap=\"sm\">\n      {items.map((tag) => (\n        <Flex key={tag.key} gap=\"sm\" minWidth={0}>\n          <Text variant=\"muted\" ellipsis>{tag.key}</Text>\n          <Text ellipsis>{tag.value ?? '\\u2014'}</Text>\n        </Flex>\n      ))}\n    </Grid>\n  );\n}\n"
+ },
+ "se9": {
+  "names": [
+   "ConnectorRow",
+   "IntegrationRow",
+   "ConnectorListItem",
+   "ConnectionStatusRow",
+   "ProviderRow"
+  ],
+  "phrases": [
+   "list row with icon name status and an action button",
+   "connect disconnect or reconnect depending on the current status",
+   "settings item with a busy state while an action runs"
+  ],
+  "draft": "export function ConnectorRow({ connector, onConnect, onDisconnect }: ConnectorRowProps) {\n  const [isBusy, setIsBusy] = useState(false);\n  const isConnected = connector.status === 'connected';\n  const needsReconnect = connector.status === 'failed' || connector.status === 'expired';\n  const label = isConnected ? t('Disconnect') : needsReconnect ? t('Reconnect') : t('Connect');\n  const handleClick = async () => {\n    setIsBusy(true);\n    await (isConnected ? onDisconnect : onConnect)(connector).finally(() => setIsBusy(false));\n  };\n  return (\n    <Flex align=\"center\" gap=\"md\">\n      <PluginIcon pluginId={connector.provider} />\n      <Text bold>{connector.name}</Text>\n      <ConnectorStatus status={connector.status} />\n      <Button size=\"sm\" busy={isBusy} onClick={handleClick}>{label}</Button>\n    </Flex>\n  );\n}\n"
+ },
+ "se10": {
+  "names": [
+   "get_detector_validator",
+   "get_validator_for_type",
+   "build_type_validator",
+   "resolve_validator",
+   "get_serializer_for_type"
+  ],
+  "phrases": [
+   "choose a request validator based on the object type",
+   "build a serializer with project organization and user context",
+   "reject unknown types when selecting input checks"
+  ],
+  "draft": "def get_detector_validator(request, project, detector_type_slug, instance=None, partial=False, data=None):\n    detector_type = registry.get_by_slug(detector_type_slug)\n    if detector_type is None:\n        raise ValidationError({\"type\": [f\"Unknown detector type '{detector_type_slug}'\"]})\n    settings = detector_type.detector_settings\n    if settings is None or settings.validator is None:\n        raise ValidationError({\"type\": [\"Type is not compatible with detectors\"]})\n    return settings.validator(\n        instance=instance,\n        data=data if data is not None else request.data,\n        partial=partial,\n        context={\"project\": project, \"organization\": project.organization, \"request\": request,\n                 \"user\": request.user, \"access\": request.access},\n    )\n"
+ },
+ "se11": {
+  "names": [
+   "ChartLegend",
+   "OutcomeLegend",
+   "Legend",
+   "ColorLegend",
+   "SeriesLegend"
+  ],
+  "phrases": [
+   "horizontal row of coloured dots with readable names",
+   "explain which colour belongs to which chart series",
+   "list categories next to their matching colour markers"
+  ],
+  "draft": "export function OutcomeLegend({ outcomes }: { outcomes: Outcome[] }) {\n  const theme = useTheme();\n  return (\n    <Flex gap=\"lg\" align=\"center\">\n      {outcomes.map((outcome) => (\n        <Flex key={outcome} gap=\"xs\" align=\"center\">\n          <Dot style={{ backgroundColor: getOutcomeColor(outcome, theme) }} />\n          <Text size=\"sm\">{getOutcomeLabel(outcome)}</Text>\n        </Flex>\n      ))}\n    </Flex>\n  );\n}\n"
+ },
+ "se12": {
+  "names": [
+   "useVirtualizedItems",
+   "useVirtualList",
+   "useListVirtualizer",
+   "VirtualizedList",
+   "useWindowedRows"
+  ],
+  "phrases": [
+   "render only the visible rows of a long list",
+   "estimate row heights and support scrolling to an index",
+   "windowing hook that can be switched off"
+  ],
+  "draft": "export function useVirtualizedItems<T extends { details?: React.ReactNode }>({ items, size, enabled, padding }: Options<T>) {\n  const scrollRef = useRef<HTMLDivElement>(null);\n  const virtualizer = useVirtualizer({\n    count: enabled ? items.length : 0,\n    getScrollElement: () => scrollRef.current,\n    estimateSize: (index) => ROW_HEIGHT[size] + (items[index]?.details ? DETAILS_HEIGHT : 0),\n    paddingStart: padding,\n    paddingEnd: padding,\n    overscan: 5,\n  });\n  const rows = enabled\n    ? virtualizer.getVirtualItems()\n    : items.map((_, index) => ({ index, key: index, start: undefined }));\n  return { scrollRef, rows, totalSize: virtualizer.getTotalSize(), scrollToIndex: virtualizer.scrollToIndex };\n}\n"
+ },
+ "se13": {
+  "names": [
+   "SaveSearchModal",
+   "SaveQueryModal",
+   "SaveAsDialog",
+   "SaveSearchDialog",
+   "CreateSavedQueryModal"
+  ],
+  "phrases": [
+   "dialog that asks for a name and saves the current query",
+   "modal form with a required name and a starred switch",
+   "save with progress and success messages then close"
+  ],
+  "draft": "export function SaveSearchModal({ closeModal, saveSearch }: Props) {\n  const [name, setName] = useState('');\n  const [starred, setStarred] = useState(true);\n  const { mutate, isPending } = useMutation({\n    mutationFn: () => saveSearch(name, starred),\n    onMutate: () => addLoadingMessage(t('Saving search...')),\n    onSuccess: () => { addSuccessMessage(t('Search saved')); closeModal(); },\n    onError: (error) => { addErrorMessage(t('Unable to save search')); captureException(error); },\n  });\n  return (\n    <Modal title={t('Save Search')} onClose={closeModal}>\n      <Input required value={name} onChange={(e) => setName(e.target.value)} />\n      <Switch checked={starred} onChange={() => setStarred(!starred)} />\n      <Button onClick={closeModal} disabled={isPending}>{t('Cancel')}</Button>\n      <Button onClick={() => mutate()} disabled={!name || isPending}>{t('Save')}</Button>\n    </Modal>\n  );\n}\n"
+ },
+ "se14": {
+  "names": [
+   "getStyledInfo",
+   "classifyStyledExpression",
+   "parseStyledCall",
+   "getStyledTag",
+   "resolveStyledCallee"
+  ],
+  "phrases": [
+   "classify a syntax tree node as one of two kinds",
+   "extract the element tag name from a tagged template",
+   "skip nested parts of a call chain to avoid duplicate reports"
+  ],
+  "draft": "function classifyStyled(node: TSESTree.TaggedTemplateExpression | TSESTree.CallExpression): StyledInfo | null {\n  const { parent } = node;\n  if (parent?.type === 'MemberExpression' || (parent?.type === 'CallExpression' && parent.callee === node)) {\n    return null;\n  }\n  let callee: TSESTree.Node = node.type === 'TaggedTemplateExpression' ? node.tag : node.callee;\n  if (callee.type === 'Identifier' && callee.name === 'css') return { kind: 'css' };\n  while (callee.type === 'CallExpression') {\n    const [arg] = callee.arguments;\n    if (isIdentifier(callee.callee, 'styled') && arg?.type === 'Literal') {\n      return { kind: 'element', tag: String(arg.value) };\n    }\n    callee = callee.callee;\n  }\n  if (callee.type === 'MemberExpression' && isIdentifier(callee.object, 'styled') && callee.property.type === 'Identifier') {\n    return { kind: 'element', tag: callee.property.name };\n  }\n  return null;\n}\n"
+ },
+ "se15": {
+  "names": [
+   "FeedbackButton",
+   "GiveFeedbackButton",
+   "UserFeedbackButton",
+   "OpenFeedbackFormButton",
+   "FeedbackTrigger"
+  ],
+  "phrases": [
+   "button that opens a form for sending user comments",
+   "reusable trigger that launches a dialog and forwards clicks",
+   "customisable button with an icon and a default label"
+  ],
+  "draft": "export function FeedbackButton({ children, feedbackOptions, onClick, ...buttonProps }: FeedbackButtonProps) {\n  const openForm = useFeedbackForm();\n  if (!openForm) {\n    return null;\n  }\n  const handleClick = (e: React.MouseEvent<HTMLButtonElement>) => {\n    openForm(feedbackOptions);\n    onClick?.(e);\n  };\n  return (\n    <Button size=\"sm\" icon={<IconMegaphone />} {...buttonProps} onClick={handleClick}>\n      {children ?? t('Give Feedback')}\n    </Button>\n  );\n}\n"
+ }
+}

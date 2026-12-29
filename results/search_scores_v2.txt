@@ -1,0 +1,63 @@
+Search scores, version 2 (December 2026). Made with tests/benchmark.py, which calls the search that ships.
+old = the code before this change, final = the code in code/. todo_only = only the to-do text, with_terms = plus names, phrases and a draft
+written by an agent that saw neither the repo nor the answer (questions/blind_terms.json). MRR = average of 1/rank.
+
+dev, todo_only, 12 questions
+                            top1    top3    top5   top10   top50  top200     MRR
+old                            0       0       0       0       0       1   0.001
+final                          0       0       0       1       1       2   0.015
+  first result called weak: 12, right 0
+top5 change old to final: +0 (95% interval +0 to +0)
+
+dev, with_terms, 12 questions
+                            top1    top3    top5   top10   top50  top200     MRR
+old                            5       7       9      10      11      11   0.525
+final                          4       8       9       9      10      11   0.513
+  first result called strong: 2, right 1
+  first result called likely: 4, right 2
+  first result called weak: 6, right 1
+top5 change old to final: +0 (95% interval +0 to +0)
+
+test, todo_only, 38 questions
+                            top1    top3    top5   top10   top50  top200     MRR
+old                            4       7      10      13      18      22   0.171
+final                          6      13      15      17      19      25   0.268
+  first result called weak: 38, right 6
+top5 change old to final: +5 (95% interval +0 to +10)
+
+test, with_terms, 38 questions
+                            top1    top3    top5   top10   top50  top200     MRR
+old                           19      23      26      27      32      35   0.578
+final                         20      25      27      28      35      36   0.610
+  first result called strong: 16, right 14
+  first result called likely: 6, right 4
+  first result called weak: 16, right 2
+top5 change old to final: +1 (95% interval +0 to +3)
+
+practice, 64 written questions, used to set the weights, so not evidence
+practice, todo_only, 64 questions
+                            top1    top3    top5   top10   top50  top200     MRR
+final_practice                22      30      33      34      40      41   0.417
+  first result called weak: 64, right 22
+
+practice, with_terms, 64 questions
+                            top1    top3    top5   top10   top50  top200     MRR
+final_practice                53      62      63      63      64      64   0.895
+  first result called strong: 28, right 28
+  first result called likely: 16, right 14
+  first result called weak: 20, right 11
+
+codebase-memory-mcp 0.13.0 on the same 38 test questions, same search terms, every mode it offers
+                                       top1   top3   top5  top10  top50    MRR
+text search, to-do                        0      2      2      2      6  0.027
+text search, names                        2      6     13     16     20  0.158
+text search, names+phrases+to-do          3      6     10     13     20  0.155
+semantic, names                           3      3      3      4     10  0.095
+everything merged                         4     13     13     16     19  0.218
+
+After the freeze
+Weights were frozen before the test questions were run (frozen_before_test_v2.txt).
+Files still identical: bm25.py, ranking.py, questions/blind_terms.json, questions/practice.json, questions/questions.csv
+Files changed later, for bugs and wording: text.py, search.py, finder.py, models.py, source.py, build_vectors.py, tests/benchmark.py
+Ranks that differ between the frozen run and the final code: 0 of 76 on test, 0 of 128 on practice.
+The test questions were run four times in all: at the freeze, once with a broken re-ranker (a bug, caught by the drop), twice on repaired code.

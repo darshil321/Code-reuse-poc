@@ -1,0 +1,33 @@
+test 38 stored: 37
+                                       top1 top5 top10 top50 top200
+plain search: raw code, words             2    4    7   14   19
+plain search: raw code, meaning           3    5    8   11   17
+index: words                              2    9   10   14   19
+index: meaning                            4    6   10   14   21
+index: words+meaning                      4    7   10   17   19
+index: words+meaning, users/tests         3   11   13   17   21
++ guessed names and phrases              10   20   22   28   31
++ exact name hits                        15   26   26   28   31
++ draft code match                       14   24   27   29   32
+all + users/tests                        17   27   27   31   33
+all but code + users/tests               17   27   27   29   31
+BLIND + names and phrases                 6   19   21   28   30
+BLIND + exact name hits                   8   21   25   28   30
+BLIND + draft code                       11   25   25   30   33
+BLIND all + users/tests                  16   25   27   31   32
+graph vote only                           1    2    4    9   11
+BLIND + graph vote                       11   24   25   31   33
+BLIND + nearness                         13   24   26   30   33
+BLIND all + nearness + users/tests       16   26   28   31   34
+BLIND all + near + users + graph         14   27   28   31   35
+FINAL blind                              18   27   28   32   34
+FINAL first guesses                      17   27   28   32   33
+FINAL blind without words                18   28   28   31   34
+FINAL blind without meaning              18   27   28   32   34
+FINAL blind without names                15   24   27   33   33
+FINAL blind without exact_name           15   27   28   32   34
+FINAL blind without code                 14   26   27   28   31
+FINAL blind without phrase               17   25   29   32   34
+FINAL blind without users/tests          15   23   26   30   34
+FINAL blind without nearness             15   26   28   31   34
+real hand-written code only               9   13   18   23   30

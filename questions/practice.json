@@ -1,0 +1,1674 @@
+[
+ {
+  "id": "p1",
+  "split": "practice",
+  "repo": "airflow",
+  "indexed_commit": "a5684bf8d03c",
+  "to_do": "When launching a hosted dbt run, attach details of the parent so observability tools can connect the two. We need the logical grouping this installation publishes its events under, taken from the provider configuration without needing any inputs.",
+  "file": "providers/dbt/cloud/src/airflow/providers/dbt/cloud/utils/openlineage.py",
+  "right_function": "lineage_job_namespace",
+  "right_function_file": "providers/openlineage/src/airflow/providers/openlineage/plugins/macros.py:34",
+  "hand_written_function": "",
+  "terms": {
+   "names": [
+    "get_event_namespace",
+    "configured_namespace",
+    "get_publish_group",
+    "default_namespace",
+    "resolve_emitter_namespace"
+   ],
+   "phrases": [
+    "return the configured namespace that events are published under",
+    "read a namespace setting from provider configuration with a default",
+    "zero-argument helper exposing a configuration value to templates"
+   ],
+   "draft": "def get_event_namespace() -> str:\n    \"\"\"Return the namespace this installation publishes its events under.\"\"\"\n    namespace = config.get(\"observability\", \"namespace\", fallback=\"\").strip()\n    if not namespace:\n        return DEFAULT_NAMESPACE\n    return namespace\n"
+  }
+ },
+ {
+  "id": "p2",
+  "split": "practice",
+  "repo": "airflow",
+  "indexed_commit": "a5684bf8d03c",
+  "to_do": "When a running task process asks its supervisor for the current status of a specific workflow execution, look it up through the API client by workflow and execution identifiers. Convert a normal answer into the message tasks expect, pass any other reply through unchanged, and supply no extra serialization settings.",
+  "file": "task-sdk/src/airflow/sdk/execution_time/supervisor.py",
+  "right_function": "handle_get_dag_run_state",
+  "right_function_file": "task-sdk/src/airflow/sdk/execution_time/request_handlers.py:202",
+  "hand_written_function": "",
+  "terms": {
+   "names": [
+    "handle_get_run_state",
+    "fetch_run_status",
+    "get_run_state_response",
+    "handle_state_request",
+    "lookup_run_state",
+    "process_run_state_message"
+   ],
+   "phrases": [
+    "handle a request message by calling the API client",
+    "look up current state of a run by its identifiers",
+    "convert an API response into a reply message, passing errors through"
+   ],
+   "draft": "def handle_get_run_state(client: Client, msg: GetRunState) -> tuple[BaseModel | None, dict[str, bool]]:\n    response = client.runs.get_state(msg.workflow_id, msg.run_id)\n    if isinstance(response, RunStateResponse):\n        reply = RunStateResult.from_api_response(response)\n    else:\n        reply = response\n    return reply, {}\n"
+  }
+ },
+ {
+  "id": "p3",
+  "split": "practice",
+  "repo": "airflow",
+  "indexed_commit": "a5684bf8d03c",
+  "to_do": "When marking vanished workflows as stale, a database failure should only skip this iteration if another transaction is holding the rows. Tell that contention case apart from other operational failures using the Postgres and MySQL vendor codes, covering both immediate refusal and wait timeouts; a missing code counts as no.",
+  "file": "airflow-core/src/airflow/dag_processing/manager.py",
+  "right_function": "is_lock_not_available_error",
+  "right_function_file": "airflow-core/src/airflow/utils/sqlalchemy.py:560",
+  "hand_written_function": "",
+  "terms": {
+   "names": [
+    "is_lock_contention_error",
+    "is_lock_timeout",
+    "is_row_locked",
+    "is_lock_conflict",
+    "is_blocked_by_other_transaction"
+   ],
+   "phrases": [
+    "check whether a database error was caused by a held lock",
+    "classify an operational error by its vendor error code",
+    "detect lock wait timeout or nowait failure across database backends"
+   ],
+   "draft": "POSTGRES_LOCK_CODES = {\"55P03\"}\nMYSQL_LOCK_CODES = {1205, 3572}\n\n\ndef is_lock_contention_error(error: OperationalError) -> bool:\n    \"\"\"True when the failure means another transaction is holding the rows.\"\"\"\n    original = error.orig\n    code = getattr(original, \"pgcode\", None) or getattr(original, \"sqlstate\", None)\n    if code is None and getattr(original, \"args\", None):\n        code = original.args[0]\n    if code is None:\n        return False\n    return code in POSTGRES_LOCK_CODES or code in MYSQL_LOCK_CODES\n"
+  }
+ },
+ {
+  "id": "p4",
+  "split": "practice",
+  "repo": "airflow",
+  "indexed_commit": "a5684bf8d03c",
+  "to_do": "The and/or condition box in the asset graph needs invisible connection points so edges can attach to it: an incoming one at the top and an outgoing one at the bottom, placed around whatever content is passed in.",
+  "file": "airflow-core/src/airflow/ui/src/components/Graph/AssetConditionNode.tsx",
+  "right_function": "NodeWrapper",
+  "right_function_file": "airflow-core/src/airflow/ui/src/components/Graph/NodeWrapper.tsx:22",
+  "hand_written_function": "",
+  "terms": {
+   "names": [
+    "NodeHandles",
+    "HandleWrapper",
+    "NodeWrapper",
+    "ConnectableNode",
+    "WithHandles",
+    "GraphNodeContainer"
+   ],
+   "phrases": [
+    "wrap children with hidden source and target handles",
+    "graph node container that edges can connect to",
+    "invisible top and bottom connection points around arbitrary content"
+   ],
+   "draft": "export const NodeHandles = ({ children }: PropsWithChildren) => (\n  <>\n    <Handle\n      isConnectable={false}\n      position={Position.Top}\n      style={{ visibility: \"hidden\" }}\n      type=\"target\"\n    />\n    {children}\n    <Handle\n      isConnectable={false}\n      position={Position.Bottom}\n      style={{ visibility: \"hidden\" }}\n      type=\"source\"\n    />\n  </>\n);\n"
+  }
+ },
+ {
+  "id": "p5",
+  "split": "practice",
+  "repo": "airflow",
+  "indexed_commit": "a5684bf8d03c",
+  "to_do": "After creating local Kubernetes clusters in parallel, wait for every worker to finish, show their status and logs, and print a success message. Quit with code 1 if any failed or 2 if they hit the timeout; optionally include successful logs, keep temporary files and summarize on CI.",
+  "file": "dev/breeze/src/airflow_breeze/commands/kubernetes_commands.py",
+  "right_function": "check_async_run_results",
+  "right_function_file": "dev/breeze/src/airflow_breeze/utils/parallel.py:375",
+  "hand_written_function": "",
+  "terms": {
+   "names": [
+    "wait_for_workers",
+    "collect_pool_results",
+    "await_parallel_jobs",
+    "wait_and_report_results",
+    "finish_parallel_run"
+   ],
+   "phrases": [
+    "wait for all parallel workers and exit if any failed",
+    "print status and output logs of pool results",
+    "poll async results until complete or a timeout is reached"
+   ],
+   "draft": "def wait_for_workers(jobs, success_message, timeout=None, show_success_logs=False, keep_files=False):\n    \"\"\"Block until all jobs finish, print their logs and exit non-zero on failure.\"\"\"\n    deadline = time.monotonic() + timeout if timeout else None\n    while any(not job.result.ready() for job in jobs):\n        if deadline and time.monotonic() > deadline:\n            print(\"Timed out waiting for workers\", file=sys.stderr)\n            sys.exit(2)\n        print_progress(jobs)\n        time.sleep(1)\n    failed = [job for job in jobs if not job.result.successful()]\n    for job in jobs if show_success_logs else failed:\n        with ci_group(job.title):\n            print(job.log_path.read_text())\n    if not keep_files:\n        for job in jobs:\n            job.log_path.unlink(missing_ok=True)\n    if failed:\n        sys.exit(1)\n    print(success_message)\n"
+  }
+ },
+ {
+  "id": "p6",
+  "split": "practice",
+  "repo": "airflow",
+  "indexed_commit": "a5684bf8d03c",
+  "to_do": "Before the schema comparison task calls the language model, reject bad input coming back from the user's callable. Accept non-blank text or a non-empty sequence of content items; raise a type error naming the decorator for blank text, empty sequences, raw bytes (even inside a sequence) or anything else.",
+  "file": "providers/common/ai/src/airflow/providers/common/ai/decorators/llm_schema_compare.py",
+  "right_function": "validate_prompt",
+  "right_function_file": "providers/common/ai/src/airflow/providers/common/ai/utils/validation.py:25",
+  "hand_written_function": "",
+  "terms": {
+   "names": [
+    "validate_prompt",
+    "ensure_valid_prompt",
+    "check_callable_return_value",
+    "validate_user_content",
+    "require_non_empty_prompt"
+   ],
+   "phrases": [
+    "validate the value returned by a user callable is a usable prompt",
+    "raise TypeError when text is blank or a sequence is empty",
+    "accept non-empty string or sequence of content, reject bytes"
+   ],
+   "draft": "def validate_prompt(prompt: object, decorator_name: str) -> None:\n    \"\"\"Reject anything other than non-blank text or a non-empty content sequence.\"\"\"\n    if isinstance(prompt, str):\n        valid = bool(prompt.strip())\n    elif isinstance(prompt, (bytes, bytearray)) or not isinstance(prompt, Sequence):\n        valid = False\n    else:\n        valid = len(prompt) > 0 and not any(isinstance(p, (bytes, bytearray)) for p in prompt)\n    if not valid:\n        raise TypeError(\n            f\"{decorator_name} expects the function to return text or a list of content, got {prompt!r}\"\n        )\n"
+  }
+ },
+ {
+  "id": "p7",
+  "split": "practice",
+  "repo": "airflow",
+  "indexed_commit": "a5684bf8d03c",
+  "to_do": "When reattaching to a container task after a restart, we need the same identifier every time for a given workflow, task, run and map index. Derive a stable, non-security ID string from an ordered set of values, tolerating missing ones, and refuse a call with no values.",
+  "file": "providers/amazon/src/airflow/providers/amazon/aws/operators/ecs.py",
+  "right_function": "generate_uuid",
+  "right_function_file": "providers/amazon/src/airflow/providers/amazon/aws/utils/identifiers.py:25",
+  "hand_written_function": "",
+  "terms": {
+   "names": [
+    "generate_deterministic_id",
+    "stable_uuid",
+    "make_deterministic_key",
+    "hash_values",
+    "build_idempotency_token",
+    "uuid_from_parts"
+   ],
+   "phrases": [
+    "derive a stable identifier from an ordered list of values",
+    "same inputs always produce the same uuid string",
+    "hash several optional strings into one deterministic key"
+   ],
+   "draft": "def generate_deterministic_id(*values: str | int | None) -> str:\n    \"\"\"Build a stable UUID string from the given values. Not for security use.\"\"\"\n    if not values:\n        raise ValueError(\"At least one value is required to generate an id\")\n    parts = [\"\" if value is None else str(value) for value in values]\n    name = \"\\x1f\".join(parts)\n    return str(uuid.uuid5(uuid.NAMESPACE_OID, name))\n"
+  }
+ },
+ {
+  "id": "p8",
+  "split": "practice",
+  "repo": "airflow",
+  "indexed_commit": "a5684bf8d03c",
+  "to_do": "While assembling the Flask web application, attach the admin UI framework that supplies its views, using our shared database session and main page template. The caller chooses whether plugins are turned on, and it must fail with a clear message if the ORM session has not been configured.",
+  "file": "providers/fab/src/airflow/providers/fab/www/app.py",
+  "right_function": "init_appbuilder",
+  "right_function_file": "providers/fab/src/airflow/providers/fab/www/extensions/init_appbuilder.py:606",
+  "hand_written_function": "",
+  "terms": {
+   "names": [
+    "init_admin_ui",
+    "setup_admin",
+    "create_admin",
+    "attach_admin_views",
+    "register_ui_extension"
+   ],
+   "phrases": [
+    "initialise the view framework extension on a web application",
+    "create the admin interface bound to the shared database session",
+    "attach an extension to the app, failing when session is missing"
+   ],
+   "draft": "def init_admin_ui(app: Flask, enable_plugins: bool) -> Admin:\n    \"\"\"Attach the admin UI framework to the Flask app.\"\"\"\n    if db.session is None:\n        raise RuntimeError(\"The database session must be configured before creating the admin UI\")\n    admin = Admin(app, session=db.session, base_template=\"main.html\")\n    if enable_plugins:\n        load_plugin_views(admin)\n    return admin\n"
+  }
+ },
+ {
+  "id": "p9",
+  "split": "practice",
+  "repo": "airflow",
+  "indexed_commit": "a5684bf8d03c",
+  "to_do": "When someone clears a past execution, decide whether it should be redone with the newest workflow definition or its original one. The caller's own choice wins, then the workflow's setting, then global configuration, and finally a supplied default that is false unless stated otherwise.",
+  "file": "airflow-core/src/airflow/api_fastapi/core_api/services/public/dag_run.py",
+  "right_function": "resolve_run_on_latest_version",
+  "right_function_file": "airflow-core/src/airflow/api_fastapi/core_api/services/public/common.py:127",
+  "hand_written_function": "",
+  "terms": {
+   "names": [
+    "should_use_latest_definition",
+    "use_newest_version",
+    "resolve_version_preference",
+    "resolve_setting_with_fallback",
+    "pick_effective_flag"
+   ],
+   "phrases": [
+    "resolve a boolean through explicit, object, and global precedence",
+    "pick the first setting that is not None, else default",
+    "decide whether a rerun uses the newest or original version"
+   ],
+   "draft": "def should_use_latest_definition(\n    requested: bool | None, workflow: Workflow, default: bool = False\n) -> bool:\n    \"\"\"Caller's choice first, then the workflow, then global config, then default.\"\"\"\n    if requested is not None:\n        return requested\n    if workflow.use_latest_on_rerun is not None:\n        return workflow.use_latest_on_rerun\n    configured = config.get_optional_bool(\"workflows\", \"use_latest_on_rerun\")\n    return default if configured is None else configured\n"
+  }
+ },
+ {
+  "id": "p10",
+  "split": "practice",
+  "repo": "airflow",
+  "indexed_commit": "a5684bf8d03c",
+  "to_do": "The database diagram generator for the docs must see every core table before it copies the schema metadata. Load each ORM class module, including the lazily loaded ones and those for assets, backfills, deadlines, teams and serialized workflows, so their tables register on the shared declarative base.",
+  "file": "devel-common/src/sphinx_exts/generate_erd.py",
+  "right_function": "import_all_models",
+  "right_function_file": "airflow-core/src/airflow/models/__init__.py:59",
+  "hand_written_function": "",
+  "terms": {
+   "names": [
+    "import_all_models",
+    "load_all_models",
+    "register_models",
+    "import_model_modules",
+    "ensure_models_loaded"
+   ],
+   "phrases": [
+    "import every model module so tables are registered in metadata",
+    "force loading of lazily imported ORM classes",
+    "make sure declarative base knows about all tables"
+   ],
+   "draft": "EXTRA_MODEL_MODULES = (\"asset\", \"backfill\", \"deadline\", \"team\", \"serialized_workflow\")\n\n\ndef import_all_models() -> None:\n    \"\"\"Import every ORM module so its tables register on Base.metadata.\"\"\"\n    import app.models as models\n\n    for module in pkgutil.iter_modules(models.__path__):\n        importlib.import_module(f\"{models.__name__}.{module.name}\")\n    for name in EXTRA_MODEL_MODULES:\n        importlib.import_module(f\"{models.__name__}.{name}\")\n"
+  }
+ },
+ {
+  "id": "p11",
+  "split": "practice",
+  "repo": "airflow",
+  "indexed_commit": "a5684bf8d03c",
+  "to_do": "When restoring a data-triggered timetable from its stored JSON, rebuild the trigger condition from its dictionary form. Support single datasets, nested all/any combinations, aliases, and references by name or by URI, and raise an error for any unrecognised type.",
+  "file": "airflow-core/src/airflow/timetables/simple.py",
+  "right_function": "decode_asset_like",
+  "right_function_file": "airflow-core/src/airflow/serialization/decoders.py:119",
+  "hand_written_function": "",
+  "terms": {
+   "names": [
+    "condition_from_dict",
+    "deserialize_condition",
+    "decode_condition",
+    "parse_trigger_expression",
+    "build_condition"
+   ],
+   "phrases": [
+    "rebuild a nested condition object from its serialized dictionary",
+    "recursively decode any/all expressions by their type field",
+    "deserialize a typed dict, raising on unknown type"
+   ],
+   "draft": "def condition_from_dict(data: dict) -> Condition:\n    \"\"\"Rebuild a trigger condition, recursing into nested combinations.\"\"\"\n    kind = data[\"type\"]\n    if kind == \"all\":\n        return AllOf([condition_from_dict(item) for item in data[\"items\"]])\n    if kind == \"any\":\n        return AnyOf([condition_from_dict(item) for item in data[\"items\"]])\n    if kind == \"dataset\":\n        return Dataset(name=data[\"name\"], uri=data[\"uri\"])\n    if kind == \"alias\":\n        return DatasetAlias(data[\"name\"])\n    if kind == \"name_ref\":\n        return DatasetNameRef(data[\"name\"])\n    if kind == \"uri_ref\":\n        return DatasetUriRef(data[\"uri\"])\n    raise ValueError(f\"Unknown condition type: {kind}\")\n"
+  }
+ },
+ {
+  "id": "p12",
+  "split": "practice",
+  "repo": "airflow",
+  "indexed_commit": "a5684bf8d03c",
+  "to_do": "After dumping users to a JSON file from the command line, tell the operator how many records of that kind were written and to which file. If the destination is stdout, send the confirmation to stderr instead so the data stream stays clean.",
+  "file": "providers/fab/src/airflow/providers/fab/auth_manager/cli_commands/user_command.py",
+  "right_function": "print_export_output",
+  "right_function_file": "airflow-core/src/airflow/cli/utils.py:88",
+  "hand_written_function": "",
+  "terms": {
+   "names": [
+    "print_export_summary",
+    "report_exported_count",
+    "print_export_message",
+    "log_export_result",
+    "echo_records_written"
+   ],
+   "phrases": [
+    "print how many records were exported and to which file",
+    "write confirmation to stderr when output goes to stdout",
+    "tell the user an export finished with a count"
+   ],
+   "draft": "def print_export_summary(kind: str, records: list, output: TextIO) -> None:\n    \"\"\"Tell the operator how many records were written and where.\"\"\"\n    if output is sys.stdout:\n        print(f\"Wrote {len(records)} {kind} to stdout\", file=sys.stderr)\n    else:\n        print(f\"Wrote {len(records)} {kind} to {output.name}\")\n"
+  }
+ },
+ {
+  "id": "p13",
+  "split": "practice",
+  "repo": "airflow",
+  "indexed_commit": "a5684bf8d03c",
+  "to_do": "A project-assignment method on the warehouse table-reading operator is being phased out. Mark it so callers get a warning stating the planned removal date or release, what to use in its place, and optionally a reason and migration instructions, with a warning category we choose.",
+  "file": "providers/google/src/airflow/providers/google/cloud/operators/bigquery.py",
+  "right_function": "deprecated",
+  "right_function_file": "providers/google/src/airflow/providers/google/common/deprecated.py:141",
+  "hand_written_function": "",
+  "terms": {
+   "names": [
+    "deprecated",
+    "deprecate_method",
+    "mark_deprecated",
+    "warn_on_use",
+    "scheduled_for_removal"
+   ],
+   "phrases": [
+    "decorator that warns callers a function will be removed",
+    "emit a deprecation message with replacement and planned removal date",
+    "mark a method as deprecated with a custom warning category"
+   ],
+   "draft": "def deprecated(removal, replacement, reason=None, migration=None, category=DeprecationWarning):\n    \"\"\"Warn callers that the decorated function will be removed.\"\"\"\n\n    def decorator(func):\n        message = f\"{func.__qualname__} will be removed in {removal}. Use {replacement} instead.\"\n        if reason:\n            message += f\" Reason: {reason}.\"\n        if migration:\n            message += f\" To migrate: {migration}\"\n\n        @functools.wraps(func)\n        def wrapper(*args, **kwargs):\n            warnings.warn(message, category=category, stacklevel=2)\n            return func(*args, **kwargs)\n\n        return wrapper\n\n    return decorator\n"
+  }
+ },
+ {
+  "id": "p14",
+  "split": "practice",
+  "repo": "airflow",
+  "indexed_commit": "a5684bf8d03c",
+  "to_do": "When expanding a mapped step into its individual copies, let the cluster administrator's policy plugins adjust each newly built copy before it is saved. Pass along the new record and, optionally, the workflow execution it belongs to.",
+  "file": "airflow-core/src/airflow/models/dagrun.py",
+  "right_function": "task_instance_mutation_hook",
+  "right_function_file": "airflow-core/src/airflow/settings.py:209",
+  "hand_written_function": "",
+  "terms": {
+   "names": [
+    "apply_task_policy",
+    "run_mutation_hooks",
+    "invoke_policy_plugins",
+    "mutate_new_task",
+    "apply_admin_overrides"
+   ],
+   "phrases": [
+    "call administrator plugin hooks to modify a record before saving",
+    "delegate to registered policy plugins for a new instance",
+    "let site policy change an object just after it is built"
+   ],
+   "draft": "def apply_task_policy(record: TaskRecord, run: WorkflowRun | None = None) -> None:\n    \"\"\"Give each policy plugin a chance to adjust a newly built record.\"\"\"\n    for plugin in get_policy_plugins():\n        hook = getattr(plugin, \"mutate_task\", None)\n        if hook is None:\n            continue\n        hook(record, run=run)\n"
+  }
+ },
+ {
+  "id": "p15",
+  "split": "practice",
+  "repo": "airflow",
+  "indexed_commit": "a5684bf8d03c",
+  "to_do": "When serializing how a task's scheduling importance is calculated, built-in calculation classes should be saved as their short enum member (absolute, downstream or upstream) instead of an import path. Given the class, return that member, and raise a key error for custom classes so the caller can fall back.",
+  "file": "airflow-core/src/airflow/serialization/serialized_objects.py",
+  "right_function": "get_weight_rule_from_priority_weight_strategy",
+  "right_function_file": "airflow-core/src/airflow/task/priority_strategy.py:110",
+  "hand_written_function": "",
+  "terms": {
+   "names": [
+    "priority_method_for_class",
+    "strategy_class_to_enum",
+    "get_builtin_method",
+    "lookup_builtin_strategy",
+    "class_to_enum_member"
+   ],
+   "phrases": [
+    "map a built-in strategy class to its enum member",
+    "reverse lookup from class to short name, KeyError if custom",
+    "translate a known implementation class into a serializable constant"
+   ],
+   "draft": "_BUILTIN_CALCULATORS = {\n    AbsolutePriority: PriorityMethod.ABSOLUTE,\n    DownstreamPriority: PriorityMethod.DOWNSTREAM,\n    UpstreamPriority: PriorityMethod.UPSTREAM,\n}\n\n\ndef priority_method_for_class(calculator: type) -> PriorityMethod:\n    \"\"\"Return the enum member for a built-in class; KeyError for custom ones.\"\"\"\n    return _BUILTIN_CALCULATORS[calculator]\n"
+  }
+ },
+ {
+  "id": "p16",
+  "split": "practice",
+  "repo": "airflow",
+  "indexed_commit": "a5684bf8d03c",
+  "to_do": "When showing the output of a finished attempt, the file handler needs whichever reader is configured for files kept outside the local machine. Load the logging settings first if that has not happened yet, and return nothing when no external reader is set up.",
+  "file": "airflow-core/src/airflow/utils/log/file_task_handler.py",
+  "right_function": "get_remote_task_log",
+  "right_function_file": "airflow-core/src/airflow/logging_config.py:50",
+  "hand_written_function": "",
+  "terms": {
+   "names": [
+    "get_remote_log_reader",
+    "get_external_log_reader",
+    "load_log_reader",
+    "resolve_log_backend",
+    "remote_log_storage"
+   ],
+   "phrases": [
+    "return the configured remote log reader or None",
+    "load logging configuration lazily before accessing a handler",
+    "get the handler for logs stored in external storage"
+   ],
+   "draft": "def get_remote_log_reader() -> LogReader | None:\n    \"\"\"Return the reader for logs kept off this machine, or None when not configured.\"\"\"\n    global _logging_settings\n    if _logging_settings is None:\n        _logging_settings = load_logging_settings()\n    return _logging_settings.remote_reader\n"
+  }
+ },
+ {
+  "id": "p17",
+  "split": "practice",
+  "repo": "airflow",
+  "indexed_commit": "a5684bf8d03c",
+  "to_do": "Once a workflow launches on the external data platform, users should be able to open it from our UI. Build its web address from the connection's host and the launch identifiers and save it as a cross-task value; do nothing before major version 3, and only log a warning on failure.",
+  "file": "providers/databricks/src/airflow/providers/databricks/operators/databricks_workflow.py",
+  "right_function": "store_databricks_job_run_link",
+  "right_function_file": "providers/databricks/src/airflow/providers/databricks/plugins/databricks_workflow.py:348",
+  "hand_written_function": "",
+  "terms": {
+   "names": [
+    "save_run_url",
+    "persist_external_link",
+    "push_run_link",
+    "record_launch_url",
+    "publish_run_address"
+   ],
+   "phrases": [
+    "build an external page url and push it as a cross-task value",
+    "save a link to an external run for later display",
+    "best-effort store of a url, warning on failure"
+   ],
+   "draft": "def save_run_url(context, connection, workspace_id: str, run_id: str) -> None:\n    \"\"\"Save the external run's web address so the UI can link to it.\"\"\"\n    if MAJOR_VERSION < 3:\n        return\n    try:\n        host = connection.host.rstrip(\"/\")\n        url = f\"https://{host}/workspaces/{workspace_id}/runs/{run_id}\"\n        context[\"task_instance\"].push_value(key=\"run_url\", value=url)\n    except Exception:\n        logger.warning(\"Could not save the external run link\", exc_info=True)\n"
+  }
+ },
+ {
+  "id": "p18",
+  "split": "practice",
+  "repo": "airflow",
+  "indexed_commit": "a5684bf8d03c",
+  "to_do": "When the executor adopts an orphaned pod, work out which task attempt it belongs to from the metadata attached to it. Read the workflow, task, attempt number and map index (default -1), and if the run identifier is missing, look it up in the database by logical date.",
+  "file": "providers/cncf/kubernetes/src/airflow/providers/cncf/kubernetes/executors/kubernetes_executor.py",
+  "right_function": "annotations_to_key",
+  "right_function_file": "providers/cncf/kubernetes/src/airflow/providers/cncf/kubernetes/kubernetes_helper_functions.py:157",
+  "hand_written_function": "",
+  "terms": {
+   "names": [
+    "task_key_from_metadata",
+    "parse_pod_annotations",
+    "get_task_key_from_labels",
+    "identify_task_attempt",
+    "metadata_to_task_key"
+   ],
+   "phrases": [
+    "build an identifying key from metadata attached to a resource",
+    "parse string annotations back into a key object",
+    "recover a missing identifier from the database by date"
+   ],
+   "draft": "def task_key_from_metadata(metadata: dict[str, str], session: Session) -> TaskKey:\n    \"\"\"Work out which task attempt a pod belongs to.\"\"\"\n    workflow_id = metadata[\"workflow_id\"]\n    run_id = metadata.get(\"run_id\")\n    if run_id is None:\n        logical_date = datetime.fromisoformat(metadata[\"logical_date\"])\n        run_id = (\n            session.query(WorkflowRun.run_id)\n            .filter_by(workflow_id=workflow_id, logical_date=logical_date)\n            .scalar()\n        )\n    return TaskKey(\n        workflow_id=workflow_id,\n        task_id=metadata[\"task_id\"],\n        run_id=run_id,\n        attempt=int(metadata[\"attempt\"]),\n        map_index=int(metadata.get(\"map_index\", -1)),\n    )\n"
+  }
+ },
+ {
+  "id": "p19",
+  "split": "practice",
+  "repo": "airflow",
+  "indexed_commit": "a5684bf8d03c",
+  "to_do": "The admin endpoint for remote edge workers needs to tell a named worker to stop. Flag its database record accordingly, leave it untouched if it is offline, in offline maintenance or in an unknown state, and raise an error when no such worker is registered.",
+  "file": "providers/edge3/src/airflow/providers/edge3/worker_api/routes/ui.py",
+  "right_function": "request_shutdown",
+  "right_function_file": "providers/edge3/src/airflow/providers/edge3/models/edge_worker.py:311",
+  "hand_written_function": "",
+  "terms": {
+   "names": [
+    "request_worker_stop",
+    "stop_worker",
+    "request_worker_shutdown",
+    "mark_worker_for_shutdown",
+    "signal_worker_stop"
+   ],
+   "phrases": [
+    "mark a worker record as requested to shut down",
+    "update state of a registered worker unless it is already offline",
+    "raise when a worker with the given name is not found"
+   ],
+   "draft": "def request_worker_stop(name: str, session: Session) -> None:\n    \"\"\"Flag a worker's record so it stops the next time it checks in.\"\"\"\n    worker = session.query(Worker).filter(Worker.name == name).one_or_none()\n    if worker is None:\n        raise LookupError(f\"No worker named {name} is registered\")\n    inactive = {WorkerState.OFFLINE, WorkerState.OFFLINE_MAINTENANCE, WorkerState.UNKNOWN}\n    if worker.state in inactive:\n        return\n    worker.state = WorkerState.STOP_REQUESTED\n    session.commit()\n"
+  }
+ },
+ {
+  "id": "p20",
+  "split": "practice",
+  "repo": "airflow",
+  "indexed_commit": "a5684bf8d03c",
+  "to_do": "Provider documentation pages need an edit button that opens the matching source file on the main branch of our GitHub repository. Given the docs folder path, produce the template variables the theme relies on: owner, repository, branch, edit mode and the .rst suffix.",
+  "file": "devel-common/src/docs/provider_conf.py",
+  "right_function": "get_html_context",
+  "right_function_file": "devel-common/src/docs/utils/conf_constants.py:160",
+  "hand_written_function": "",
+  "terms": {
+   "names": [
+    "build_html_context",
+    "edit_link_variables",
+    "make_theme_context",
+    "source_link_settings",
+    "github_edit_context"
+   ],
+   "phrases": [
+    "build theme template variables for an edit on GitHub link",
+    "return html context dict with repository, branch and docs path",
+    "documentation settings for linking pages to source files"
+   ],
+   "draft": "def build_html_context(docs_path: str) -> dict[str, object]:\n    \"\"\"Template variables the theme needs to show an edit button.\"\"\"\n    return {\n        \"display_github\": True,\n        \"github_user\": GITHUB_OWNER,\n        \"github_repo\": GITHUB_REPO,\n        \"github_version\": \"main\",\n        \"conf_py_path\": f\"/{docs_path.strip('/')}/\",\n        \"theme_vcs_pageview_mode\": \"edit\",\n        \"source_suffix\": \".rst\",\n    }\n"
+  }
+ },
+ {
+  "id": "p21",
+  "split": "practice",
+  "repo": "airflow",
+  "indexed_commit": "a5684bf8d03c",
+  "to_do": "When a task finishes successfully and cleanup is enabled, wipe its saved per-task data from whichever storage implementation is configured. The API needs one shared object for that storage, created on first use and only once, even with concurrent requests.",
+  "file": "airflow-core/src/airflow/api_fastapi/execution_api/routes/task_instances.py",
+  "right_function": "get_state_backend",
+  "right_function_file": "airflow-core/src/airflow/state/__init__.py:47",
+  "hand_written_function": "",
+  "terms": {
+   "names": [
+    "get_storage_backend",
+    "get_shared_backend",
+    "load_backend_instance",
+    "get_task_store",
+    "get_or_create_backend"
+   ],
+   "phrases": [
+    "return a lazily created singleton of the configured backend",
+    "thread-safe one-time instantiation of a configurable class",
+    "shared storage object created on first use"
+   ],
+   "draft": "_backend = None\n_backend_lock = threading.Lock()\n\n\ndef get_storage_backend() -> TaskDataBackend:\n    \"\"\"Return the shared storage object, creating it once on first use.\"\"\"\n    global _backend\n    if _backend is None:\n        with _backend_lock:\n            if _backend is None:\n                backend_class = import_string(settings.TASK_DATA_BACKEND)\n                _backend = backend_class()\n    return _backend\n"
+  }
+ },
+ {
+  "id": "p22",
+  "split": "practice",
+  "repo": "airflow",
+  "indexed_commit": "a5684bf8d03c",
+  "to_do": "When a command-line lookup parses a bundle of workflow files, persist what was found so later reads see it. Save the parsed workflows, import errors, warnings and the set of files read, including broken ones, against the bundle's name and version.",
+  "file": "airflow-core/src/airflow/utils/cli.py",
+  "right_function": "sync_bag_to_db",
+  "right_function_file": "airflow-core/src/airflow/dag_processing/dagbag.py:545",
+  "hand_written_function": "",
+  "terms": {
+   "names": [
+    "save_parse_results",
+    "persist_parsed_workflows",
+    "store_bundle_contents",
+    "sync_parsed_files",
+    "write_parse_results_to_db"
+   ],
+   "phrases": [
+    "persist parsed definitions and import errors to the database",
+    "write everything found while parsing files for a bundle",
+    "bulk sync a parsed collection including failed files"
+   ],
+   "draft": "def save_parse_results(result: ParseResult, bundle: Bundle, session: Session) -> None:\n    \"\"\"Persist everything found while parsing a bundle's files.\"\"\"\n    files_read = set(result.loaded_files) | set(result.import_errors)\n    for workflow in result.workflows:\n        session.merge(WorkflowRecord.from_workflow(workflow, bundle.name, bundle.version))\n    clear_import_errors(bundle.name, files_read, session=session)\n    for path, error in result.import_errors.items():\n        session.add(ImportErrorRecord(bundle_name=bundle.name, path=path, error=error))\n    replace_warnings(bundle.name, result.warnings, session=session)\n    session.commit()\n"
+  }
+ },
+ {
+  "id": "p23",
+  "split": "practice",
+  "repo": "backstage",
+  "indexed_commit": "c000b149ed18",
+  "to_do": "In the pod details drawer, show one tile per container beneath the Containers heading, arranged together in a consistent tiled layout. The layout should accept any children, pass extra props to its outer box, and allow style overrides.",
+  "file": "plugins/kubernetes-react/src/components/Pods/PodDrawer/PodDrawer.tsx",
+  "right_function": "ItemCardGrid",
+  "right_function_file": "packages/core-components/src/layout/ItemCard/ItemCardGrid.tsx:64",
+  "hand_written_function": "",
+  "terms": {
+   "names": [
+    "CardGrid",
+    "TileGrid",
+    "ItemGrid",
+    "GridLayout",
+    "CardContainer",
+    "ResponsiveGrid"
+   ],
+   "phrases": [
+    "grid container that lays out child cards evenly",
+    "layout wrapper accepting children, extra props and style overrides",
+    "arrange items in a consistent tiled layout"
+   ],
+   "draft": "type CardGridProps = BoxProps & { minWidth?: number };\n\nexport function CardGrid({ children, minWidth = 280, style, ...rest }: CardGridProps) {\n  return (\n    <Box\n      {...rest}\n      style={{\n        display: 'grid',\n        gap: 16,\n        gridTemplateColumns: `repeat(auto-fill, minmax(${minWidth}px, 1fr))`,\n        ...style,\n      }}\n    >\n      {children}\n    </Box>\n  );\n}\n"
+  }
+ },
+ {
+  "id": "p24",
+  "split": "practice",
+  "repo": "backstage",
+  "indexed_commit": "c000b149ed18",
+  "to_do": "The catalog listing endpoint should let clients ask for only certain fields of each record through a comma-separated query option. Produce a function that trims a record to those paths and skips absent values; return nothing if no fields are given, and reject array-style paths with an input error.",
+  "file": "plugins/catalog-backend/src/service/createRouter.ts",
+  "right_function": "parseEntityTransformParams",
+  "right_function_file": "plugins/catalog-backend/src/service/request/parseEntityTransformParams.ts:39",
+  "hand_written_function": "",
+  "terms": {
+   "names": [
+    "parseFieldsParam",
+    "createFieldSelector",
+    "parseFieldSelection",
+    "buildProjection",
+    "pickFields",
+    "parseSelectQuery"
+   ],
+   "phrases": [
+    "parse a comma separated query parameter into a projection function",
+    "keep only the requested paths of an object",
+    "turn a list of dotted paths into a record transformer"
+   ],
+   "draft": "export function parseFieldsParam(\n  value: string | undefined,\n): ((record: JsonObject) => JsonObject) | undefined {\n  const paths = (value ?? '').split(',').map(p => p.trim()).filter(Boolean);\n  if (paths.length === 0) {\n    return undefined;\n  }\n  const bad = paths.find(p => /\\[.*\\]/.test(p));\n  if (bad) {\n    throw new InputError(`Array paths are not allowed in fields: ${bad}`);\n  }\n  return record =>\n    paths.reduce<JsonObject>((out, path) => {\n      const found = get(record, path);\n      return found === undefined ? out : set(out, path, found);\n    }, {});\n}\n"
+  }
+ },
+ {
+  "id": "p25",
+  "split": "practice",
+  "repo": "backstage",
+  "indexed_commit": "c000b149ed18",
+  "to_do": "The docs example should show the current viewport size category and change its message as the window resizes. Components need the active size name plus checks for whether the screen is at least, or strictly below, a given size, and it must also work during server rendering.",
+  "file": "docs-ui/src/app/hooks/use-breakpoint/components.tsx",
+  "right_function": "useBreakpoint",
+  "right_function_file": "packages/ui/src/hooks/useBreakpoint.ts:105",
+  "hand_written_function": "",
+  "terms": {
+   "names": [
+    "useBreakpoint",
+    "useScreenSize",
+    "useViewport",
+    "useMediaBreakpoint",
+    "useWindowSize",
+    "useResponsive"
+   ],
+   "phrases": [
+    "hook returning the current responsive breakpoint name",
+    "check whether the screen is at least or below a size",
+    "listen to media queries with a server rendering fallback"
+   ],
+   "draft": "const SIZES = { xs: 0, sm: 640, md: 768, lg: 1024, xl: 1280 } as const;\ntype Size = keyof typeof SIZES;\n\nfunction currentSize(): Size {\n  if (typeof window === 'undefined') return 'xs';\n  const names = Object.keys(SIZES) as Size[];\n  return names.filter(name => window.innerWidth >= SIZES[name]).pop() ?? 'xs';\n}\n\nexport function useBreakpoint() {\n  const [size, setSize] = useState<Size>('xs');\n  useEffect(() => {\n    const onResize = () => setSize(currentSize());\n    onResize();\n    window.addEventListener('resize', onResize);\n    return () => window.removeEventListener('resize', onResize);\n  }, []);\n  return {\n    size,\n    isAtLeast: (other: Size) => SIZES[size] >= SIZES[other],\n    isBelow: (other: Size) => SIZES[size] < SIZES[other],\n  };\n}\n"
+  }
+ },
+ {
+  "id": "p26",
+  "split": "practice",
+  "repo": "backstage",
+  "indexed_commit": "c000b149ed18",
+  "to_do": "The page of matches for a query should let integrators supply custom row components as children. For each hit, render the child suited to it, otherwise a default row with rank and highlighting, and keep the render callback stable until the children change.",
+  "file": "plugins/search-react/src/components/SearchResultList/SearchResultList.tsx",
+  "right_function": "useSearchResultListItemExtensions",
+  "right_function_file": "plugins/search-react/src/extensions.tsx:189",
+  "hand_written_function": "",
+  "terms": {
+   "names": [
+    "useResultRenderer",
+    "useRenderItem",
+    "useItemRenderer",
+    "useRowRenderer",
+    "useCustomRows"
+   ],
+   "phrases": [
+    "hook returning a memoized render function for list items",
+    "choose which child element should render a given item",
+    "fall back to a default list row when nothing matches"
+   ],
+   "draft": "export function useResultRenderer(children: ReactNode) {\n  return useCallback(\n    (hit: SearchHit, index: number) => {\n      const custom = Children.toArray(children)\n        .filter(isValidElement)\n        .find(child => child.props.matches?.(hit));\n      if (custom) {\n        return cloneElement(custom, { key: index, hit });\n      }\n      return (\n        <DefaultResultRow key={index} hit={hit} rank={hit.rank} highlight={hit.highlight} />\n      );\n    },\n    [children],\n  );\n}\n"
+  }
+ },
+ {
+  "id": "p27",
+  "split": "practice",
+  "repo": "backstage",
+  "indexed_commit": "c000b149ed18",
+  "to_do": "On the entity page's bookmarks card, show each web address as an icon with its title, arranged in columns. The column count can be configured but always stays between 1 and 12, and the address itself is displayed when no title is given.",
+  "file": "plugins/catalog/src/components/EntityLinksCard/EntityLinksCard.tsx",
+  "right_function": "LinksGridList",
+  "right_function_file": "plugins/catalog/src/components/EntityLinksCard/LinksGridList.tsx:34",
+  "hand_written_function": "",
+  "terms": {
+   "names": [
+    "LinksGrid",
+    "IconLinkList",
+    "LinkColumns",
+    "BookmarkGrid",
+    "IconLinksPanel"
+   ],
+   "phrases": [
+    "render a list of icon links in columns",
+    "column grid of links with text falling back to href",
+    "clamp a configurable column count to a valid range"
+   ],
+   "draft": "type LinkItem = { url: string; title?: string; icon?: ComponentType };\n\nexport function LinksGrid({ links, columns = 2 }: { links: LinkItem[]; columns?: number }) {\n  const count = Math.max(1, Math.min(12, Math.round(columns)));\n  return (\n    <div style={{ display: 'grid', gridTemplateColumns: `repeat(${count}, 1fr)`, gap: 8 }}>\n      {links.map(({ url, title, icon: Icon = LinkIcon }) => (\n        <a key={url} href={url}>\n          <Icon /> {title || url}\n        </a>\n      ))}\n    </div>\n  );\n}\n"
+  }
+ },
+ {
+  "id": "p28",
+  "split": "practice",
+  "repo": "backstage",
+  "indexed_commit": "c000b149ed18",
+  "to_do": "Options loaded asynchronously for a search facet may arrive as plain strings or as objects with separate display text. Normalise them so each has both parts, reusing the string for both; leave objects unchanged, handle a single option or an array, and pass undefined through.",
+  "file": "plugins/search-react/src/components/SearchFilter/hooks.ts",
+  "right_function": "ensureFilterValueWithLabel",
+  "right_function_file": "plugins/search-react/src/components/SearchFilter/types.ts:32",
+  "hand_written_function": "",
+  "terms": {
+   "names": [
+    "normalizeOptions",
+    "ensureLabelValue",
+    "toLabeledOptions",
+    "formatOptions",
+    "toSelectOptions"
+   ],
+   "phrases": [
+    "convert strings or objects into label and value pairs",
+    "normalize a single option or an array of options",
+    "use the same string for value and display label"
+   ],
+   "draft": "type LabeledOption = { value: string; label: string };\ntype Option = string | LabeledOption;\n\nfunction toLabeled(option: Option): LabeledOption {\n  return typeof option === 'string' ? { value: option, label: option } : option;\n}\n\nexport function normalizeOptions(\n  options: Option | Option[] | undefined,\n): LabeledOption | LabeledOption[] | undefined {\n  if (options === undefined) {\n    return undefined;\n  }\n  return Array.isArray(options) ? options.map(toLabeled) : toLabeled(options);\n}\n"
+  }
+ },
+ {
+  "id": "p29",
+  "split": "practice",
+  "repo": "backstage",
+  "indexed_commit": "c000b149ed18",
+  "to_do": "When importing users and teams from a code host, the provider is configured with a web address such as https://host/acme. Extract the decoded top-level account name from it, and throw a clear error if the path is empty or has more than one segment.",
+  "file": "plugins/catalog-backend-module-github/src/providers/GithubOrgEntityProvider.ts",
+  "right_function": "parseGithubOrgUrl",
+  "right_function_file": "plugins/catalog-backend-module-github/src/lib/util.ts:19",
+  "hand_written_function": "",
+  "terms": {
+   "names": [
+    "parseOrgUrl",
+    "getOrganizationFromUrl",
+    "parseOwnerFromUrl",
+    "extractOrgName",
+    "parseAccountUrl"
+   ],
+   "phrases": [
+    "extract the organization name from a repository host url",
+    "parse a url that must have exactly one path segment",
+    "decode the single path component and throw otherwise"
+   ],
+   "draft": "export function parseOrgUrl(orgUrl: string): string {\n  const { pathname } = new URL(orgUrl);\n  const segments = pathname.replace(/^\\/+|\\/+$/g, '').split('/');\n  if (segments.length !== 1 || segments[0] === '') {\n    throw new Error(`\"${orgUrl}\" must have exactly one path segment, like https://host/acme`);\n  }\n  return decodeURIComponent(segments[0]);\n}\n"
+  }
+ },
+ {
+  "id": "p30",
+  "split": "practice",
+  "repo": "backstage",
+  "indexed_commit": "c000b149ed18",
+  "to_do": "Logging out of an instance must not clash with another CLI process changing the same saved sign-in file. Run the given async work with exclusive access to that file, creating it with private permissions if missing, retrying a few times when busy, and always releasing access afterwards, even on failure.",
+  "file": "packages/cli-module-auth/src/commands/logout.ts",
+  "right_function": "withMetadataLock",
+  "right_function_file": "packages/cli-module-auth/src/lib/storage.ts:201",
+  "hand_written_function": "",
+  "terms": {
+   "names": [
+    "withFileLock",
+    "withLock",
+    "runExclusive",
+    "lockAndRun",
+    "withExclusiveAccess"
+   ],
+   "phrases": [
+    "run an async callback while holding a file lock",
+    "exclusive access to a shared file between processes",
+    "acquire lock with retries and always release it afterwards"
+   ],
+   "draft": "export async function withFileLock<T>(file: string, work: () => Promise<T>): Promise<T> {\n  await fs.mkdir(dirname(file), { recursive: true });\n  // 'a' creates the file if missing and leaves existing content alone\n  await (await fs.open(file, 'a', 0o600)).close();\n  const release = await lockfile.lock(file, { retries: 3 });\n  try {\n    return await work();\n  } finally {\n    await release();\n  }\n}\n"
+  }
+ },
+ {
+  "id": "p31",
+  "split": "practice",
+  "repo": "backstage",
+  "indexed_commit": "c000b149ed18",
+  "to_do": "On the technical documentation home page, show each section's entries as tiles with a title (falling back to the name), a description and a button that opens the reader page with the right namespace, kind and name. Render nothing if no entries were supplied.",
+  "file": "plugins/techdocs/src/home/components/Grids/EntityListDocsGrid.tsx",
+  "right_function": "DocsCardGrid",
+  "right_function_file": "plugins/techdocs/src/home/components/Grids/DocsCardGrid.tsx:45",
+  "hand_written_function": "",
+  "terms": {
+   "names": [
+    "DocumentationCards",
+    "EntityCardGrid",
+    "DocumentTiles",
+    "CardList",
+    "InfoCardGrid"
+   ],
+   "phrases": [
+    "render a grid of cards for a list of entities",
+    "cards with title, description and a link button",
+    "return nothing when the list of items is undefined"
+   ],
+   "draft": "export function DocumentationCards({ entries }: { entries?: DocEntry[] }) {\n  const getReaderLink = useReaderLink();\n  if (!entries) {\n    return null;\n  }\n  return (\n    <Grid container spacing={2}>\n      {entries.map(({ namespace, kind, name, title, description }) => (\n        <Grid item xs={12} md={4} key={`${kind}:${namespace}/${name}`}>\n          <Card>\n            <CardHeader title={title ?? name} />\n            <CardContent>{description}</CardContent>\n            <CardActions>\n              <Button href={getReaderLink({ namespace, kind, name })}>Read</Button>\n            </CardActions>\n          </Card>\n        </Grid>\n      ))}\n    </Grid>\n  );\n}\n"
+  }
+ },
+ {
+  "id": "p32",
+  "split": "practice",
+  "repo": "backstage",
+  "indexed_commit": "c000b149ed18",
+  "to_do": "The left navigation needs an entry that takes people to their personal preferences page. It should use the translated title, point to wherever that page is mounted, and show a default icon unless another one is supplied.",
+  "file": "packages/app-legacy/src/components/Root/Root.tsx",
+  "right_function": "Settings",
+  "right_function_file": "plugins/user-settings/src/components/Settings.tsx:25",
+  "hand_written_function": "",
+  "terms": {
+   "names": [
+    "PreferencesNavItem",
+    "SidebarPreferencesLink",
+    "SettingsMenuItem",
+    "NavigationItem",
+    "ProfileSettingsLink"
+   ],
+   "phrases": [
+    "sidebar item linking to a page through its route reference",
+    "navigation link with default icon and translated text",
+    "menu entry that points to wherever a plugin is mounted"
+   ],
+   "draft": "type Props = { icon?: ComponentType };\n\nexport function PreferencesNavItem({ icon: Icon = GearIcon }: Props) {\n  const { t } = useTranslation();\n  const path = usePagePath('preferences');\n\n  return <NavItem to={path} icon={<Icon />} label={t('preferences.title')} />;\n}\n"
+  }
+ },
+ {
+  "id": "p33",
+  "split": "practice",
+  "repo": "backstage",
+  "indexed_commit": "c000b149ed18",
+  "to_do": "The visualizer plugin needs a small local page so we can try it out in isolation while working on it. Given a set of plugin features and optional route bindings, mount a running frontend on the page's root element with the shared UI styles, supporting both older and newer React rendering.",
+  "file": "plugins/app-visualizer/dev/index.ts",
+  "right_function": "createDevApp",
+  "right_function_file": "packages/frontend-dev-utils/src/createDevApp.tsx:95",
+  "hand_written_function": "",
+  "terms": {
+   "names": [
+    "renderDevApp",
+    "mountDevApp",
+    "startSandbox",
+    "createPlayground",
+    "bootstrapLocalApp"
+   ],
+   "phrases": [
+    "create and render a development app for a plugin",
+    "mount a React application on the root element",
+    "render with either legacy or concurrent root API"
+   ],
+   "draft": "import '../ui/styles.css';\n\nexport async function renderDevApp(features: PluginFeature[], bindRoutes?: RouteBinder) {\n  const container = document.getElementById('root');\n  if (!container) {\n    throw new Error('Missing #root element');\n  }\n  const element = createApp({ features, bindRoutes }).render();\n  const major = Number(React.version.split('.')[0]);\n  if (major >= 18) {\n    const { createRoot } = await import('react-dom/client');\n    createRoot(container).render(element);\n  } else {\n    ReactDOM.render(element, container);\n  }\n}\n"
+  }
+ },
+ {
+  "id": "p34",
+  "split": "practice",
+  "repo": "backstage",
+  "indexed_commit": "c000b149ed18",
+  "to_do": "The storybook example needs content areas that switch with the selected heading, so Settings, Profile and Preferences each reveal their own text. Each area is matched to its heading by id, uses the design system's styling, and passes any remaining props through.",
+  "file": "packages/ui/src/components/Tabs/Tabs.stories.tsx",
+  "right_function": "TabPanel",
+  "right_function_file": "packages/ui/src/components/Tabs/Tabs.tsx:372",
+  "hand_written_function": "",
+  "terms": {
+   "names": [
+    "TabPanel",
+    "TabContent",
+    "TabsPanel",
+    "TabPane",
+    "ContentPanel"
+   ],
+   "phrases": [
+    "tab panel component that shows content for the selected tab",
+    "styled wrapper around an accessible panel primitive",
+    "forward remaining props and merge design system class names"
+   ],
+   "draft": "export function TabPanel({ id, className, children, ...rest }: TabPanelProps) {\n  const { selectedId } = useTabs();\n  return (\n    <div\n      role=\"tabpanel\"\n      aria-labelledby={id}\n      hidden={selectedId !== id}\n      className={clsx(styles.panel, className)}\n      {...rest}\n    >\n      {children}\n    </div>\n  );\n}\n"
+  }
+ },
+ {
+  "id": "p35",
+  "split": "practice",
+  "repo": "backstage",
+  "indexed_commit": "c000b149ed18",
+  "to_do": "Backend plugins need a plugin-scoped metrics collector supplied through dependency injection. Let us declare which contract is being provided, the other dependencies it requires, such as root config and plugin metadata, and a function that builds the implementation from them, with everything type checked.",
+  "file": "packages/backend-defaults/src/alpha/entrypoints/metrics/metricsServiceFactory.ts",
+  "right_function": "createServiceFactory",
+  "right_function_file": "packages/backend-plugin-api/src/services/system/types.ts:238",
+  "hand_written_function": "",
+  "terms": {
+   "names": [
+    "defineProvider",
+    "createProvider",
+    "defineServiceFactory",
+    "registerDependency",
+    "makeInjectable"
+   ],
+   "phrases": [
+    "declare a dependency injected service with typed dependencies",
+    "factory definition with service reference, deps and builder function",
+    "create an implementation provider for a service contract"
+   ],
+   "draft": "type Deps = Record<string, Token<unknown>>;\ntype Resolved<D extends Deps> = { [K in keyof D]: D[K] extends Token<infer T> ? T : never };\n\nexport function defineProvider<T, D extends Deps>(options: {\n  provides: Token<T>;\n  requires: D;\n  build: (deps: Resolved<D>) => T | Promise<T>;\n}): Provider<T> {\n  const { provides, requires, build } = options;\n  return { token: provides, requires, build: deps => build(deps as Resolved<D>) };\n}\n"
+  }
+ },
+ {
+  "id": "p36",
+  "split": "practice",
+  "repo": "backstage",
+  "indexed_commit": "c000b149ed18",
+  "to_do": "When a menu entry that has an address is clicked, analytics needs a readable name for it. Derive a plain string from whatever content the entry renders, including nested elements, numbers and arrays joined with spaces; return undefined for render functions or content without any words.",
+  "file": "packages/ui/src/components/Menu/Menu.tsx",
+  "right_function": "getNodeText",
+  "right_function_file": "packages/ui/src/analytics/getNodeText.ts:26",
+  "hand_written_function": "",
+  "terms": {
+   "names": [
+    "getNodeText",
+    "extractTextFromChildren",
+    "reactNodeToString",
+    "getTextContent",
+    "childrenToText",
+    "nodeToText"
+   ],
+   "phrases": [
+    "extract plain text from a React node recursively",
+    "flatten nested elements and arrays into a readable string",
+    "return undefined when children contain no text"
+   ],
+   "draft": "export function getNodeText(node: unknown): string | undefined {\n  if (typeof node === 'string' || typeof node === 'number') {\n    return String(node).trim() || undefined;\n  }\n  if (Array.isArray(node)) {\n    const text = node.map(getNodeText).filter(Boolean).join(' ');\n    return text || undefined;\n  }\n  if (isValidElement<{ children?: ReactNode }>(node)) {\n    return getNodeText(node.props.children);\n  }\n  return undefined;\n}\n"
+  }
+ },
+ {
+  "id": "p37",
+  "split": "practice",
+  "repo": "backstage",
+  "indexed_commit": "c000b149ed18",
+  "to_do": "Extra template formatting helpers can be registered either as a name-to-function map or as a list of objects with an id. When the scaffolder router starts, turn either form into one map keyed by id, and treat missing input as an empty map.",
+  "file": "plugins/scaffolder-backend/src/service/router.ts",
+  "right_function": "convertFiltersToRecord",
+  "right_function_file": "plugins/scaffolder-backend/src/util/templating.ts:35",
+  "hand_written_function": "",
+  "terms": {
+   "names": [
+    "normalizeFilters",
+    "toFilterMap",
+    "indexById",
+    "resolveTemplateFilters",
+    "arrayToRecord"
+   ],
+   "phrases": [
+    "convert a list of objects with ids into a record",
+    "accept either an array or a map and return a map",
+    "key a collection by id, defaulting to an empty object"
+   ],
+   "draft": "type Helper = (...args: unknown[]) => unknown;\ntype HelperEntry = { id: string; fn: Helper };\n\nexport function toFilterMap(\n  input?: Record<string, Helper> | HelperEntry[],\n): Record<string, Helper> {\n  if (Array.isArray(input)) {\n    return Object.fromEntries(input.map(({ id, fn }) => [id, fn]));\n  }\n  return { ...(input ?? {}) };\n}\n"
+  }
+ },
+ {
+  "id": "p38",
+  "split": "practice",
+  "repo": "backstage",
+  "indexed_commit": "c000b149ed18",
+  "to_do": "When reading a branch's latest revision from the code review server, replies start with a fixed prefix before the actual data. Read the body, strip that prefix and return the decoded content; throw an error showing the first few characters if the prefix is missing or the content is malformed.",
+  "file": "packages/backend-defaults/src/entrypoints/urlReader/lib/GerritUrlReader.ts",
+  "right_function": "parseGerritJsonResponse",
+  "right_function_file": "packages/integration/src/gerrit/core.ts:363",
+  "hand_written_function": "",
+  "terms": {
+   "names": [
+    "parseJsonResponse",
+    "readPrefixedJson",
+    "parseApiResponse",
+    "stripMagicPrefix",
+    "decodeJsonBody"
+   ],
+   "phrases": [
+    "strip an anti-hijacking prefix and parse the JSON body",
+    "read a response body and decode it with clear errors",
+    "throw showing the start of the body when parsing fails"
+   ],
+   "draft": "const PREFIX = \")]}'\";\n\nexport async function parsePrefixedJson<T>(response: Response): Promise<T> {\n  const text = await response.text();\n  const preview = text.slice(0, 12);\n  if (!text.startsWith(PREFIX)) {\n    throw new Error(`Response is missing the expected prefix, starts with \"${preview}\"`);\n  }\n  try {\n    return JSON.parse(text.slice(PREFIX.length));\n  } catch {\n    throw new Error(`Response is not valid JSON, starts with \"${preview}\"`);\n  }\n}\n"
+  }
+ },
+ {
+  "id": "p39",
+  "split": "practice",
+  "repo": "backstage",
+  "indexed_commit": "c000b149ed18",
+  "to_do": "The data display stories need an indicator for cautionary conditions, such as CPU at 90%, to sit alongside the success and failure ones. Show an outlined alert icon in the caution colour followed by whatever label is passed in, and forward other props to the outer element.",
+  "file": "packages/core-components/src/components/Status/Status.stories.tsx",
+  "right_function": "StatusWarning",
+  "right_function_file": "packages/core-components/src/components/Status/Status.tsx:104",
+  "hand_written_function": "",
+  "terms": {
+   "names": [
+    "WarningIndicator",
+    "WarningStatus",
+    "StatusLabel",
+    "WarningBadge",
+    "CautionLabel"
+   ],
+   "phrases": [
+    "status indicator with an icon followed by a label",
+    "small inline component showing a warning state",
+    "coloured icon and text, forwarding props to root element"
+   ],
+   "draft": "export function WarningIndicator({ children, className, ...rest }: HTMLAttributes<HTMLSpanElement>) {\n  const theme = useTheme();\n  return (\n    <span className={clsx('status', className)} {...rest}>\n      <WarningOutlined\n        fontSize=\"small\"\n        style={{ color: theme.palette.warning.main, marginRight: 4 }}\n      />\n      {children}\n    </span>\n  );\n}\n"
+  }
+ },
+ {
+  "id": "p40",
+  "split": "practice",
+  "repo": "backstage",
+  "indexed_commit": "c000b149ed18",
+  "to_do": "When building an archive download address for a hosted repository, split the supplied link into protocol, host, owner, repository name and branch. Refuse links whose file path contains dot or dot-dot segments, even when those are percent-encoded several times over.",
+  "file": "packages/integration/src/bitbucketCloud/core.ts",
+  "right_function": "parseGitUrlSafe",
+  "right_function_file": "packages/integration/src/helpers.ts:28",
+  "hand_written_function": "",
+  "terms": {
+   "names": [
+    "splitRepositoryUrl",
+    "parseRepoLink",
+    "parseGitUrl",
+    "parseSourceUrl",
+    "getRepoUrlParts"
+   ],
+   "phrases": [
+    "split a repository url into host, owner, name and branch",
+    "reject path traversal segments even when repeatedly percent encoded",
+    "parse a git hosting link into its components safely"
+   ],
+   "draft": "export function splitRepositoryUrl(link: string) {\n  let path = new URL(link).pathname;\n  for (let previous = ''; previous !== path; ) {\n    previous = path;\n    path = decodeURIComponent(path);\n  }\n  // check the raw link too, since URL normalises dot segments away\n  if ([...path.split('/'), ...link.split('/')].some(s => s === '.' || s === '..')) {\n    throw new Error('Repository link must not contain relative path segments');\n  }\n  const { protocol, host } = new URL(link);\n  const [owner, repo, , branch] = path.split('/').filter(Boolean);\n  return { protocol: protocol.replace(':', ''), host, owner, repo, branch };\n}\n"
+  }
+ },
+ {
+  "id": "p41",
+  "split": "practice",
+  "repo": "backstage",
+  "indexed_commit": "c000b149ed18",
+  "to_do": "The project creation command must work behind corporate networks, so outgoing HTTP traffic should go through the gateway named in the user's shell variables. Support both the standard variables and the older prefixed ones, emit deprecation notices, and skip the standard setup when Node's built-in support is on.",
+  "file": "packages/create-app/src/lib/tasks.ts",
+  "right_function": "bootstrapEnvProxyAgents",
+  "right_function_file": "packages/cli-common/src/proxyBootstrap.ts:35",
+  "hand_written_function": "",
+  "terms": {
+   "names": [
+    "setupProxy",
+    "configureProxy",
+    "initGlobalProxy",
+    "applyProxyEnv",
+    "installProxyAgent"
+   ],
+   "phrases": [
+    "route outgoing HTTP requests through a proxy from environment variables",
+    "install global agents for http, https and fetch",
+    "warn about deprecated environment variables during startup"
+   ],
+   "draft": "const LEGACY_PREFIX = 'GLOBAL_AGENT_';\n\nexport function setupProxy(env = process.env): void {\n  const read = (name: string) => {\n    const legacy = env[LEGACY_PREFIX + name];\n    if (legacy) {\n      process.emitWarning(`${LEGACY_PREFIX}${name} is deprecated, use ${name}`, 'DeprecationWarning');\n    }\n    return env[name] ?? env[name.toLowerCase()] ?? legacy;\n  };\n  const httpProxy = read('HTTP_PROXY');\n  const httpsProxy = read('HTTPS_PROXY');\n  if (env.NODE_USE_ENV_PROXY === '1' || !(httpProxy || httpsProxy)) {\n    return;\n  }\n  setGlobalDispatcher(new EnvHttpProxyAgent({ httpProxy, httpsProxy, noProxy: read('NO_PROXY') }));\n}\n"
+  }
+ },
+ {
+  "id": "p42",
+  "split": "practice",
+  "repo": "backstage",
+  "indexed_commit": "c000b149ed18",
+  "to_do": "When a provider delivers a catalog item that isn't stored yet, add a refresh row for it with its content hash and location, due immediately. Report true if added or false if a row with the same reference is there, without breaking the transaction; rethrow other database errors.",
+  "file": "plugins/catalog-backend/src/database/DefaultProviderDatabase.ts",
+  "right_function": "insertUnprocessedEntity",
+  "right_function_file": "plugins/catalog-backend/src/database/operations/refreshState/insertUnprocessedEntity.ts:30",
+  "hand_written_function": "",
+  "terms": {
+   "names": [
+    "insertIfNotExists",
+    "tryInsert",
+    "addPendingItem",
+    "insertRefreshRow",
+    "createIfAbsent"
+   ],
+   "phrases": [
+    "insert a row and return false if it already exists",
+    "handle unique constraint conflicts without aborting the transaction",
+    "add a pending record scheduled for immediate processing"
+   ],
+   "draft": "export async function insertIfNotExists(\n  tx: Knex.Transaction,\n  item: CatalogItem,\n  hash: string,\n  location?: string,\n): Promise<boolean> {\n  try {\n    const rows = await tx('refresh_queue')\n      .insert({\n        id: randomUUID(),\n        ref: item.ref,\n        body: JSON.stringify(item),\n        hash,\n        location,\n        due_at: tx.fn.now(),\n      })\n      .onConflict('ref')\n      .ignore()\n      .returning('id');\n    return rows.length > 0;\n  } catch (error) {\n    if (isUniqueViolation(error)) return false;\n    throw error;\n  }\n}\n"
+  }
+ },
+ {
+  "id": "p43",
+  "split": "practice",
+  "repo": "backstage",
+  "indexed_commit": "c000b149ed18",
+  "to_do": "The owner picker needs a compact searchable dropdown that supports multiple selection and a loading state. It should have an optional label, an outlined text box whose props can be customised, an expand icon that tests can find by name, and let callers replace how the input is drawn.",
+  "file": "plugins/catalog-react/src/components/EntityOwnerPicker/EntityOwnerPicker.tsx",
+  "right_function": "CatalogAutocomplete",
+  "right_function_file": "plugins/catalog-react/src/components/CatalogAutocomplete/CatalogAutocomplete.tsx:154",
+  "hand_written_function": "",
+  "terms": {
+   "names": [
+    "MultiSelectAutocomplete",
+    "AutocompleteField",
+    "SearchableSelect",
+    "FilterAutocomplete",
+    "ComboBox",
+    "AutocompleteSelect"
+   ],
+   "phrases": [
+    "autocomplete dropdown with label, loading state and multiple selection",
+    "searchable select with an outlined text input",
+    "wrapper around autocomplete with overridable input rendering"
+   ],
+   "draft": "export function SearchableSelect<T>(props: SearchableSelectProps<T>) {\n  const { name, label, loading, inputProps, renderInput, ...rest } = props;\n  const defaultInput = (params: AutocompleteRenderInputParams) => (\n    <TextField {...params} {...inputProps} variant=\"outlined\" size=\"small\" />\n  );\n  return (\n    <Box>\n      {label && <InputLabel htmlFor={name}>{label}</InputLabel>}\n      <Autocomplete\n        id={name}\n        multiple\n        size=\"small\"\n        loading={loading}\n        popupIcon={<ExpandMoreIcon data-testid={`${name}-expand-icon`} />}\n        renderInput={renderInput ?? defaultInput}\n        {...rest}\n      />\n    </Box>\n  );\n}\n"
+  }
+ },
+ {
+  "id": "p44",
+  "split": "practice",
+  "repo": "backstage",
+  "indexed_commit": "c000b149ed18",
+  "to_do": "Location queries sent by API clients, and those kept in paging cursors, need checking before use. Provide a validator, built with the caller's validation library, for nested conditions: plain values, field matches, all/any/not combinations, and exists, in, contains and prefix checks, rejecting unknown dollar-prefixed operators.",
+  "file": "plugins/catalog-backend/src/service/request/parseLocationQuery.ts",
+  "right_function": "createZodV3FilterPredicateSchema",
+  "right_function_file": "packages/filter-predicates/src/predicates/schema.ts:33",
+  "hand_written_function": "",
+  "terms": {
+   "names": [
+    "createQuerySchema",
+    "buildQueryValidator",
+    "createConditionSchema",
+    "makeFilterSchema",
+    "buildFilterValidator"
+   ],
+   "phrases": [
+    "build a recursive schema for nested filter conditions",
+    "validate logical query expressions with a supplied schema library",
+    "schema for all, any, not and field matching operators"
+   ],
+   "draft": "export function createQuerySchema(z: Zod): ZodType<Query> {\n  const scalar = z.union([z.string(), z.number(), z.boolean()]);\n  const fieldName = z.string().refine(key => !key.startsWith('$'), 'Unknown operator');\n  const query: ZodType<Query> = z.lazy(() =>\n    z.union([\n      scalar,\n      z.strictObject({ $all: z.array(query) }),\n      z.strictObject({ $any: z.array(query) }),\n      z.strictObject({ $not: query }),\n      z.record(fieldName, matcher),\n    ]),\n  );\n  const matcher = z.union([\n    scalar,\n    z.strictObject({ $exists: z.boolean() }),\n    z.strictObject({ $in: z.array(scalar) }),\n    z.strictObject({ $contains: query }),\n    z.strictObject({ $prefix: z.string() }),\n  ]);\n  return query;\n}\n"
+  }
+ },
+ {
+  "id": "p45",
+  "split": "practice",
+  "repo": "kubernetes",
+  "indexed_commit": "30d9f3a49644",
+  "to_do": "When a toleration uses a less-than or greater-than operator, its value must be a plain whole number. Check the string and return error messages if it is empty, has leading zeros, a plus sign, negative zero or non-digits; allow a leading minus and return nothing when valid.",
+  "file": "pkg/apis/core/validation/validation.go",
+  "right_function": "IsDecimalInteger",
+  "right_function_file": "staging/src/k8s.io/apimachinery/pkg/api/validate/content/decimal_int.go:30",
+  "hand_written_function": "",
+  "terms": {
+   "names": [
+    "validateIntegerString",
+    "ValidateWholeNumber",
+    "isValidIntegerValue",
+    "checkNumericValue",
+    "validateNumericString"
+   ],
+   "phrases": [
+    "check that a string is a canonical decimal integer",
+    "return a list of error messages for an invalid number string",
+    "reject leading zeros, plus signs and non-digit characters"
+   ],
+   "draft": "var integerPattern = regexp.MustCompile(`^(0|-?[1-9][0-9]*)$`)\n\nfunc validateIntegerString(value string) []string {\n\tif value == \"\" {\n\t\treturn []string{\"value must not be empty\"}\n\t}\n\tif !integerPattern.MatchString(value) {\n\t\treturn []string{fmt.Sprintf(\"%q must be a whole number without leading zeros or a plus sign\", value)}\n\t}\n\treturn nil\n}\n"
+  }
+ },
+ {
+  "id": "p46",
+  "split": "practice",
+  "repo": "kubernetes",
+  "indexed_commit": "30d9f3a49644",
+  "to_do": "Upgrading the control plane manifests needs a scratch folder to hold the new files before they are swapped in. Make one with a given name inside the working area of the supplied parent location, or of the standard cluster configuration folder when none is given, and return its path or an error.",
+  "file": "cmd/kubeadm/app/phases/upgrade/staticpods.go",
+  "right_function": "CreateTempDir",
+  "right_function_file": "cmd/kubeadm/app/constants/constants.go:635",
+  "hand_written_function": "",
+  "terms": {
+   "names": [
+    "createTempDir",
+    "makeWorkingDir",
+    "ensureScratchDir",
+    "NewTempDirectory",
+    "MakeStagingDir"
+   ],
+   "phrases": [
+    "create a temporary directory under a base configuration folder",
+    "make a scratch directory with a prefix and return its path",
+    "use the default root directory when none is supplied"
+   ],
+   "draft": "func createTempDir(parent, name string) (string, error) {\n\tif parent == \"\" {\n\t\tparent = defaultConfigDir\n\t}\n\tworkDir := filepath.Join(parent, \"tmp\")\n\tif err := os.MkdirAll(workDir, 0o700); err != nil {\n\t\treturn \"\", fmt.Errorf(\"creating %s: %w\", workDir, err)\n\t}\n\tdir, err := os.MkdirTemp(workDir, name)\n\tif err != nil {\n\t\treturn \"\", fmt.Errorf(\"creating scratch folder in %s: %w\", workDir, err)\n\t}\n\treturn dir, nil\n}\n"
+  }
+ },
+ {
+  "id": "p47",
+  "split": "practice",
+  "repo": "kubernetes",
+  "indexed_commit": "30d9f3a49644",
+  "to_do": "When a request times out or panics, the server logs should include the tracking identifier carried in the request context, which a client may have chosen. Cap it at 64 characters so a very long one can't flood the logs, and give an empty string if there is none.",
+  "file": "staging/src/k8s.io/apiserver/pkg/server/filters/wrap.go",
+  "right_function": "GetAuditIDTruncated",
+  "right_function_file": "staging/src/k8s.io/apiserver/pkg/audit/context.go:407",
+  "hand_written_function": "",
+  "terms": {
+   "names": [
+    "TruncatedRequestID",
+    "RequestIDForLog",
+    "shortRequestID",
+    "traceIDFromContext",
+    "GetLogSafeID"
+   ],
+   "phrases": [
+    "read an identifier from the context and limit its length",
+    "truncate a client supplied id before writing it to logs",
+    "return empty string when the context carries no id"
+   ],
+   "draft": "const maxLoggedIDLength = 64\n\nfunc TruncatedRequestID(ctx context.Context) string {\n\tid, ok := ctx.Value(requestIDKey).(string)\n\tif !ok {\n\t\treturn \"\"\n\t}\n\tif len(id) > maxLoggedIDLength {\n\t\tid = id[:maxLoggedIDLength]\n\t}\n\treturn id\n}\n"
+  }
+ },
+ {
+  "id": "p48",
+  "split": "practice",
+  "repo": "kubernetes",
+  "indexed_commit": "30d9f3a49644",
+  "to_do": "The controller manager needs an HTTP endpoint reporting whether it is alive, starting with a leader election check when that is enabled. Build it from any number of initial checks, including none, and allow more to be registered later while it is serving.",
+  "file": "cmd/kube-controller-manager/app/controllermanager.go",
+  "right_function": "NewMutableHealthzHandler",
+  "right_function_file": "staging/src/k8s.io/controller-manager/pkg/healthz/handler.go:63",
+  "hand_written_function": "",
+  "terms": {
+   "names": [
+    "NewHealthHandler",
+    "newHealthzMux",
+    "NewCheckRegistry",
+    "NewDynamicHealthHandler",
+    "NewLivenessHandler"
+   ],
+   "phrases": [
+    "http handler that aggregates health checks added at runtime",
+    "construct a liveness endpoint from a variadic list of checkers",
+    "thread-safe registration of additional checks while serving"
+   ],
+   "draft": "type HealthHandler struct {\n\tmu     sync.RWMutex\n\tchecks []HealthCheck\n}\n\nfunc NewHealthHandler(checks ...HealthCheck) *HealthHandler {\n\treturn &HealthHandler{checks: append([]HealthCheck(nil), checks...)}\n}\n\nfunc (h *HealthHandler) Add(checks ...HealthCheck) {\n\th.mu.Lock()\n\tdefer h.mu.Unlock()\n\th.checks = append(h.checks, checks...)\n}\n\nfunc (h *HealthHandler) ServeHTTP(w http.ResponseWriter, r *http.Request) {\n\th.mu.RLock()\n\tdefer h.mu.RUnlock()\n\tfor _, c := range h.checks {\n\t\tif err := c.Check(r); err != nil {\n\t\t\thttp.Error(w, fmt.Sprintf(\"%s: %v\", c.Name(), err), http.StatusInternalServerError)\n\t\t\treturn\n\t\t}\n\t}\n\tfmt.Fprint(w, \"ok\")\n}\n"
+  }
+ },
+ {
+  "id": "p49",
+  "split": "practice",
+  "repo": "kubernetes",
+  "indexed_commit": "30d9f3a49644",
+  "to_do": "The upgrade command reads one YAML file that may hold several objects one after another. Break it into raw bytes per object, indexed by group, version and kind; return an error when any of that type information is missing or the same kind appears twice.",
+  "file": "cmd/kubeadm/app/util/config/upgradeconfiguration.go",
+  "right_function": "SplitConfigDocuments",
+  "right_function_file": "cmd/kubeadm/app/util/marshal.go:69",
+  "hand_written_function": "",
+  "terms": {
+   "names": [
+    "splitYAMLByKind",
+    "ParseMultiDocYAML",
+    "groupObjectsByKind",
+    "LoadYAMLDocuments",
+    "splitManifest"
+   ],
+   "phrases": [
+    "split a multi-document YAML file into separate objects",
+    "map raw bytes by group, version and kind",
+    "error on duplicate or missing kind information in documents"
+   ],
+   "draft": "func splitYAMLByKind(data []byte) (map[schema.GroupVersionKind][]byte, error) {\n\tobjects := make(map[schema.GroupVersionKind][]byte)\n\tfor _, doc := range bytes.Split(data, []byte(\"\\n---\\n\")) {\n\t\tif len(bytes.TrimSpace(doc)) == 0 {\n\t\t\tcontinue\n\t\t}\n\t\tvar meta metav1.TypeMeta\n\t\tif err := yaml.Unmarshal(doc, &meta); err != nil {\n\t\t\treturn nil, fmt.Errorf(\"parsing document: %w\", err)\n\t\t}\n\t\tgvk := meta.GroupVersionKind()\n\t\tif gvk.Version == \"\" || gvk.Kind == \"\" {\n\t\t\treturn nil, errors.New(\"document is missing apiVersion or kind\")\n\t\t}\n\t\tif _, ok := objects[gvk]; ok {\n\t\t\treturn nil, fmt.Errorf(\"duplicate document for %s\", gvk)\n\t\t}\n\t\tobjects[gvk] = doc\n\t}\n\treturn objects, nil\n}\n"
+  }
+ },
+ {
+  "id": "p50",
+  "split": "practice",
+  "repo": "kubernetes",
+  "indexed_commit": "30d9f3a49644",
+  "to_do": "The node agent's serving certificate needs to be kept on disk between restarts. Set up persistence for certificate and key pairs using a given name prefix and separate directories for each half, along with optional operator-supplied certificate and key paths, and report any setup error.",
+  "file": "pkg/kubelet/certificate/kubelet.go",
+  "right_function": "NewFileStore",
+  "right_function_file": "staging/src/k8s.io/client-go/util/certificate/certificate_store.go:73",
+  "hand_written_function": "",
+  "terms": {
+   "names": [
+    "NewCertificateStore",
+    "NewKeyPairStore",
+    "NewDiskCertStore",
+    "newCertCache",
+    "OpenCertStore"
+   ],
+   "phrases": [
+    "create a file backed store for certificate and key pairs",
+    "persist TLS credentials on disk under a name prefix",
+    "constructor taking cert directory, key directory and explicit file paths"
+   ],
+   "draft": "func NewCertificateStore(prefix, certDir, keyDir, certPath, keyPath string) (CertificateStore, error) {\n\tfor _, dir := range []string{certDir, keyDir} {\n\t\tif err := os.MkdirAll(dir, 0o700); err != nil {\n\t\t\treturn nil, fmt.Errorf(\"preparing certificate directory: %w\", err)\n\t\t}\n\t}\n\treturn &diskStore{\n\t\tprefix:   prefix,\n\t\tcertDir:  certDir,\n\t\tkeyDir:   keyDir,\n\t\tcertPath: certPath,\n\t\tkeyPath:  keyPath,\n\t}, nil\n}\n"
+  }
+ },
+ {
+  "id": "p51",
+  "split": "practice",
+  "repo": "kubernetes",
+  "indexed_commit": "30d9f3a49644",
+  "to_do": "When streaming an object's output to a client over a websocket, the server must know which wire formats it can negotiate. Provide the standard set: raw binary when the client names none or asks for the binary one, and encoded text when it asks for the base64 variant.",
+  "file": "staging/src/k8s.io/apiserver/pkg/endpoints/handlers/responsewriters/writers.go",
+  "right_function": "NewDefaultReaderProtocols",
+  "right_function_file": "staging/src/k8s.io/streaming/pkg/httpstream/wsstream/stream.go:51",
+  "hand_written_function": "",
+  "terms": {
+   "names": [
+    "defaultStreamProtocols",
+    "supportedProtocols",
+    "DefaultSubprotocols",
+    "streamFormats",
+    "NewProtocolMap"
+   ],
+   "phrases": [
+    "return the default map of supported websocket subprotocols",
+    "protocol configurations for binary and base64 encoded channels",
+    "negotiable stream formats keyed by protocol name"
+   ],
+   "draft": "const (\n\tbinaryProtocol = \"binary\"\n\tbase64Protocol = \"base64.binary\"\n)\n\n// defaultStreamProtocols lists the wire formats a client may negotiate.\nfunc defaultStreamProtocols() map[string]StreamFormat {\n\treturn map[string]StreamFormat{\n\t\t\"\":             {Binary: true},\n\t\tbinaryProtocol: {Binary: true},\n\t\tbase64Protocol: {Binary: false},\n\t}\n}\n"
+  }
+ },
+ {
+  "id": "p52",
+  "split": "practice",
+  "repo": "kubernetes",
+  "indexed_commit": "30d9f3a49644",
+  "to_do": "Workloads asking for special hardware such as GPUs should automatically be permitted on machines tainted for that hardware. Put the matching taint exemption into the workload's spec, replacing an equivalent entry instead of duplicating it, keeping all others, and report whether anything changed.",
+  "file": "plugin/pkg/admission/extendedresourcetoleration/admission.go",
+  "right_function": "AddOrUpdateTolerationInPod",
+  "right_function_file": "pkg/apis/core/helper/helpers.go:414",
+  "hand_written_function": "",
+  "terms": {
+   "names": [
+    "addOrReplaceToleration",
+    "MergeToleration",
+    "upsertToleration",
+    "EnsureToleration",
+    "setToleration"
+   ],
+   "phrases": [
+    "add an entry to a spec or replace the matching one",
+    "upsert into a list and report whether anything changed",
+    "update a matching item instead of appending a duplicate"
+   ],
+   "draft": "func upsertToleration(spec *v1.PodSpec, want v1.Toleration) bool {\n\tresult := make([]v1.Toleration, 0, len(spec.Tolerations)+1)\n\treplaced := false\n\tfor _, t := range spec.Tolerations {\n\t\tif t.Key == want.Key && t.Effect == want.Effect && t.Operator == want.Operator && t.Value == want.Value {\n\t\t\tif reflect.DeepEqual(t, want) {\n\t\t\t\treturn false\n\t\t\t}\n\t\t\tt = want\n\t\t\treplaced = true\n\t\t}\n\t\tresult = append(result, t)\n\t}\n\tif !replaced {\n\t\tresult = append(result, want)\n\t}\n\tspec.Tolerations = result\n\treturn true\n}\n"
+  }
+ },
+ {
+  "id": "p53",
+  "split": "practice",
+  "repo": "kubernetes",
+  "indexed_commit": "30d9f3a49644",
+  "to_do": "The allocator needs to track hardware that several claims use at the same time. Build a comparable identifier from the driver, pool and hardware name plus an optional per-allocation UID, treating a missing UID as empty, and leave the plain three-part identifier format as it is.",
+  "file": "staging/src/k8s.io/dynamic-resource-allocation/structured/internal/allocatedstate.go",
+  "right_function": "MakeSharedDeviceID",
+  "right_function_file": "staging/src/k8s.io/dynamic-resource-allocation/structured/schedulerapi/types.go:67",
+  "hand_written_function": "",
+  "terms": {
+   "names": [
+    "NewSharedDeviceKey",
+    "makeAllocationKey",
+    "deviceKeyWithUID",
+    "BuildSharedID",
+    "makeCompositeKey"
+   ],
+   "phrases": [
+    "build a comparable composite key with an optional UID",
+    "construct an identifier usable as a map key",
+    "treat a nil pointer as empty when making a key"
+   ],
+   "draft": "type sharedDeviceKey struct {\n\tdriver, pool, device string\n\tallocationUID        string\n}\n\nfunc newSharedDeviceKey(id DeviceID, uid *types.UID) sharedDeviceKey {\n\tkey := sharedDeviceKey{driver: id.Driver, pool: id.Pool, device: id.Device}\n\tif uid != nil {\n\t\tkey.allocationUID = string(*uid)\n\t}\n\treturn key\n}\n"
+  }
+ },
+ {
+  "id": "p54",
+  "split": "practice",
+  "repo": "kubernetes",
+  "indexed_commit": "30d9f3a49644",
+  "to_do": "Once dynamic allocations are settled, the scheduler needs the pod's total demand in its own internal form to compare with what a machine has left. Turn a map of named quantities, such as CPU and memory, into a fresh totals object that starts from zero.",
+  "file": "pkg/scheduler/framework/plugins/dynamicresources/nodeallocatabledynamicresources.go",
+  "right_function": "NewResource",
+  "right_function_file": "pkg/scheduler/framework/types.go:1263",
+  "hand_written_function": "",
+  "terms": {
+   "names": [
+    "NewResourceFromList",
+    "resourceFromList",
+    "ToInternalResource",
+    "convertResourceList",
+    "sumQuantities"
+   ],
+   "phrases": [
+    "convert a resource list into the internal resource struct",
+    "create a new totals object from named quantities",
+    "sum quantities per resource name starting from zero"
+   ],
+   "draft": "func resourceFromList(list v1.ResourceList) *Resource {\n\ttotal := &Resource{Extended: map[v1.ResourceName]int64{}}\n\tfor name, qty := range list {\n\t\tswitch name {\n\t\tcase v1.ResourceCPU:\n\t\t\ttotal.MilliCPU = qty.MilliValue()\n\t\tcase v1.ResourceMemory:\n\t\t\ttotal.Memory = qty.Value()\n\t\tdefault:\n\t\t\ttotal.Extended[name] = qty.Value()\n\t\t}\n\t}\n\treturn total\n}\n"
+  }
+ },
+ {
+  "id": "p55",
+  "split": "practice",
+  "repo": "kubernetes",
+  "indexed_commit": "30d9f3a49644",
+  "to_do": "When the scheduler provisionally pairs a pre-provisioned disk with a pod's storage request, prepare the changed disk object without touching the cached original. Point it at the request if it isn't already, annotate it as matched by the controller where appropriate, and report whether anything changed.",
+  "file": "pkg/scheduler/framework/plugins/volumebinding/binder.go",
+  "right_function": "GetBindVolumeToClaim",
+  "right_function_file": "staging/src/k8s.io/component-helpers/storage/volume/pv_helpers.go:120",
+  "hand_written_function": "",
+  "terms": {
+   "names": [
+    "prepareVolumeBinding",
+    "bindVolumeToClaim",
+    "assumeVolumeClaimRef",
+    "buildBoundVolume",
+    "withClaimRef"
+   ],
+   "phrases": [
+    "return a modified copy that references a claim",
+    "deep copy a cached object before setting its reference",
+    "set binding annotation and report whether the object is dirty"
+   ],
+   "draft": "func prepareVolumeBinding(pv *v1.PersistentVolume, pvc *v1.PersistentVolumeClaim) (*v1.PersistentVolume, bool, error) {\n\tupdated := pv.DeepCopy()\n\tif pv.Spec.ClaimRef != nil && pv.Spec.ClaimRef.UID == pvc.UID {\n\t\treturn updated, false, nil\n\t}\n\tref, err := reference.GetReference(scheme.Scheme, pvc)\n\tif err != nil {\n\t\treturn nil, false, fmt.Errorf(\"building claim reference: %w\", err)\n\t}\n\tif pv.Spec.ClaimRef == nil {\n\t\tif updated.Annotations == nil {\n\t\t\tupdated.Annotations = map[string]string{}\n\t\t}\n\t\tupdated.Annotations[matchedByControllerAnnotation] = \"yes\"\n\t}\n\tupdated.Spec.ClaimRef = ref\n\treturn updated, true, nil\n}\n"
+  }
+ },
+ {
+  "id": "p56",
+  "split": "practice",
+  "repo": "kubernetes",
+  "indexed_commit": "30d9f3a49644",
+  "to_do": "Custom resource definitions in protected community groups must carry an annotation showing they were reviewed. Classify it as missing, deliberately bypassed (the text says it was not signed off), accepted when it is a full URL, or otherwise invalid, and return a human-readable explanation with each outcome.",
+  "file": "staging/src/k8s.io/apiextensions-apiserver/pkg/apis/apiextensions/validation/validation.go",
+  "right_function": "GetAPIApprovalState",
+  "right_function_file": "staging/src/k8s.io/apiextensions-apiserver/pkg/apihelpers/helpers.go:58",
+  "hand_written_function": "",
+  "terms": {
+   "names": [
+    "classifyApproval",
+    "checkApprovalAnnotation",
+    "ParseReviewStatus",
+    "approvalStateFromAnnotations",
+    "getReviewState"
+   ],
+   "phrases": [
+    "classify an annotation value into an approval state with reason",
+    "determine whether a value is missing, bypassed, valid or invalid",
+    "validate that an annotation contains a full url"
+   ],
+   "draft": "func classifyApproval(annotations map[string]string) (ReviewState, string) {\n\tvalue, ok := annotations[reviewAnnotation]\n\tif !ok || value == \"\" {\n\t\treturn ReviewMissing, fmt.Sprintf(\"annotation %s is required for this group\", reviewAnnotation)\n\t}\n\tif strings.HasPrefix(value, \"unapproved\") {\n\t\treturn ReviewBypassed, fmt.Sprintf(\"review was bypassed: %s\", value)\n\t}\n\tu, err := url.Parse(value)\n\tif err != nil || u.Scheme == \"\" || u.Host == \"\" {\n\t\treturn ReviewInvalid, fmt.Sprintf(\"%q is not a full URL\", value)\n\t}\n\treturn ReviewApproved, fmt.Sprintf(\"reviewed at %s\", value)\n}\n"
+  }
+ },
+ {
+  "id": "p57",
+  "split": "practice",
+  "repo": "kubernetes",
+  "indexed_commit": "30d9f3a49644",
+  "to_do": "When working out which machines count towards even pod spreading, only the restrictions that truly keep pods off a machine should matter. Supply a predicate that accepts the hard effects, meaning blocking new placement or evicting running pods, and ignores soft preferences.",
+  "file": "pkg/scheduler/framework/plugins/podtopologyspread/common.go",
+  "right_function": "DoNotScheduleTaintsFilterFunc",
+  "right_function_file": "pkg/scheduler/framework/plugins/helper/taint.go:23",
+  "hand_written_function": "",
+  "terms": {
+   "names": [
+    "isHardTaint",
+    "hardTaintFilter",
+    "blockingTaintPredicate",
+    "IsBlockingTaint",
+    "excludeSoftTaints"
+   ],
+   "phrases": [
+    "return a filter function matching only hard restrictions",
+    "predicate that ignores preferred but not required restrictions",
+    "select only restrictions that prevent something from running"
+   ],
+   "draft": "func hardTaintFilter() func(*v1.Taint) bool {\n\treturn func(taint *v1.Taint) bool {\n\t\tswitch taint.Effect {\n\t\tcase v1.TaintEffectNoSchedule, v1.TaintEffectNoExecute:\n\t\t\treturn true\n\t\tdefault:\n\t\t\treturn false\n\t\t}\n\t}\n}\n"
+  }
+ },
+ {
+  "id": "p58",
+  "split": "practice",
+  "repo": "kubernetes",
+  "indexed_commit": "30d9f3a49644",
+  "to_do": "The node agent's configured root for Linux control groups is a slash-separated path, but internally we need it as an ordered list of components. Convert it, ignoring one leading slash, and give an empty list for an empty string or a lone slash.",
+  "file": "pkg/kubelet/cm/container_manager_linux.go",
+  "right_function": "ParseCgroupfsToCgroupName",
+  "right_function_file": "pkg/kubelet/cm/cgroup_manager_linux.go:116",
+  "hand_written_function": "",
+  "terms": {
+   "names": [
+    "splitCgroupPath",
+    "parseCgroupRoot",
+    "pathComponents",
+    "SplitPath",
+    "cgroupNameFromPath"
+   ],
+   "phrases": [
+    "split a slash separated path into its components",
+    "convert a filesystem style path to an ordered name list",
+    "return an empty slice for empty or root path"
+   ],
+   "draft": "func splitCgroupPath(path string) []string {\n\tpath = strings.TrimPrefix(path, \"/\")\n\tif path == \"\" {\n\t\treturn []string{}\n\t}\n\treturn strings.Split(path, \"/\")\n}\n"
+  }
+ },
+ {
+  "id": "p59",
+  "split": "practice",
+  "repo": "kubernetes",
+  "indexed_commit": "30d9f3a49644",
+  "to_do": "When starting the scheduler, operators should be able to configure what share of the cluster's machines gets ranked for each pod. Accept the optional number from the component config as a construction setting, and keep the built-in default when it isn't set.",
+  "file": "cmd/kube-scheduler/app/server.go",
+  "right_function": "WithPercentageOfNodesToScore",
+  "right_function_file": "pkg/scheduler/scheduler.go:201",
+  "hand_written_function": "",
+  "terms": {
+   "names": [
+    "WithNodeSampleShare",
+    "WithScoringPercentage",
+    "WithNodeScorePercentage",
+    "WithRankedNodeShare",
+    "WithSampleRatio"
+   ],
+   "phrases": [
+    "functional option that sets an optional percentage",
+    "constructor option applying a value only when non-nil",
+    "override a default setting from component configuration"
+   ],
+   "draft": "// WithScoringPercentage sets the share of nodes ranked per pod.\n// A nil value keeps the built-in default.\nfunc WithScoringPercentage(percent *int32) Option {\n\treturn func(opts *options) {\n\t\tif percent == nil {\n\t\t\treturn\n\t\t}\n\t\topts.scoringPercentage = *percent\n\t}\n}\n"
+  }
+ },
+ {
+  "id": "p60",
+  "split": "practice",
+  "repo": "kubernetes",
+  "indexed_commit": "30d9f3a49644",
+  "to_do": "The namespaced access review endpoint must ask the policy engine whether a given user may perform an action. Build the question from the review's spec: the user's name, groups, UID and extra data, plus either the resource details or, when those are absent, the non-resource details.",
+  "file": "pkg/registry/authorization/localsubjectaccessreview/rest.go",
+  "right_function": "AuthorizationAttributesFrom",
+  "right_function_file": "pkg/registry/authorization/util/helpers.go:192",
+  "hand_written_function": "",
+  "terms": {
+   "names": [
+    "attributesFromSpec",
+    "buildAuthorizerAttributes",
+    "toAuthorizationAttributes",
+    "ConvertReviewSpec",
+    "newAccessQuery"
+   ],
+   "phrases": [
+    "convert a review spec into an authorization query",
+    "build an access query from user info and requested resource",
+    "map request details for either resource or non-resource access"
+   ],
+   "draft": "func attributesFromSpec(spec authorization.SubjectAccessReviewSpec) authorizer.Attributes {\n\tattrs := authorizer.AttributesRecord{\n\t\tUser: &user.DefaultInfo{\n\t\t\tName:   spec.User,\n\t\t\tGroups: spec.Groups,\n\t\t\tUID:    spec.UID,\n\t\t\tExtra:  convertExtra(spec.Extra),\n\t\t},\n\t}\n\tswitch {\n\tcase spec.ResourceAttributes != nil:\n\t\tres := spec.ResourceAttributes\n\t\tattrs.ResourceRequest = true\n\t\tattrs.Verb, attrs.Namespace, attrs.Name = res.Verb, res.Namespace, res.Name\n\t\tattrs.APIGroup, attrs.APIVersion = res.Group, res.Version\n\t\tattrs.Resource, attrs.Subresource = res.Resource, res.Subresource\n\tcase spec.NonResourceAttributes != nil:\n\t\tattrs.Verb, attrs.Path = spec.NonResourceAttributes.Verb, spec.NonResourceAttributes.Path\n\t}\n\treturn attrs\n}\n"
+  }
+ },
+ {
+  "id": "p61",
+  "split": "practice",
+  "repo": "kubernetes",
+  "indexed_commit": "30d9f3a49644",
+  "to_do": "Running the node agent with the version flag should show its version and stop before any other startup work. Support a plain form with the program name and a raw form with the full build details; if the flag isn't set, carry on normally.",
+  "file": "cmd/kubelet/app/server.go",
+  "right_function": "PrintAndExitIfRequested",
+  "right_function_file": "staging/src/k8s.io/component-base/version/verflag/verflag.go:119",
+  "hand_written_function": "",
+  "terms": {
+   "names": [
+    "printVersionAndExit",
+    "HandleVersionFlag",
+    "CheckVersionFlag",
+    "maybePrintVersion",
+    "ShowVersion"
+   ],
+   "phrases": [
+    "print version information and exit when the flag is set",
+    "handle a command line flag before startup continues",
+    "show raw build details or a short program version"
+   ],
+   "draft": "func HandleVersionFlag(flagValue, program string) {\n\tinfo := version.Get()\n\tswitch flagValue {\n\tcase \"\", \"false\":\n\t\treturn\n\tcase \"raw\":\n\t\tfmt.Printf(\"%#v\\n\", info)\n\tdefault:\n\t\tfmt.Printf(\"%s %s\\n\", program, info)\n\t}\n\tos.Exit(0)\n}\n"
+  }
+ },
+ {
+  "id": "p62",
+  "split": "practice",
+  "repo": "kubernetes",
+  "indexed_commit": "30d9f3a49644",
+  "to_do": "When building a container's security settings, work out which IPC, network and process isolation modes its workload should use, plus any user ID mappings. Take the workload's runtime class into account, cope when there is no workload or class resolver, and return lookup errors.",
+  "file": "pkg/kubelet/kuberuntime/security_context.go",
+  "right_function": "NamespacesForPod",
+  "right_function_file": "pkg/kubelet/kuberuntime/util/util.go:111",
+  "hand_written_function": "",
+  "terms": {
+   "names": [
+    "getNamespaceOptions",
+    "podNamespaceModes",
+    "buildNamespaceOption",
+    "resolveIsolationModes",
+    "namespaceOptionsForPod"
+   ],
+   "phrases": [
+    "compute isolation options for a container's security settings",
+    "determine host, shared or private modes from a spec",
+    "look up a handler and derive settings, returning lookup errors"
+   ],
+   "draft": "func getNamespaceOptions(pod *v1.Pod, classes RuntimeClassResolver, users UserNamespaceMapper) (*NamespaceOptions, error) {\n\tif pod == nil {\n\t\treturn &NamespaceOptions{}, nil\n\t}\n\thandler := \"\"\n\tif classes != nil {\n\t\tvar err error\n\t\tif handler, err = classes.Lookup(pod.Spec.RuntimeClassName); err != nil {\n\t\t\treturn nil, fmt.Errorf(\"looking up runtime class: %w\", err)\n\t\t}\n\t}\n\tmappings, err := users.MappingsFor(pod, handler)\n\tif err != nil {\n\t\treturn nil, fmt.Errorf(\"getting user mappings: %w\", err)\n\t}\n\treturn &NamespaceOptions{\n\t\tIPC:     modeFor(pod.Spec.HostIPC),\n\t\tNetwork: modeFor(pod.Spec.HostNetwork),\n\t\tPID:     modeFor(pod.Spec.HostPID),\n\t\tUsers:   mappings,\n\t}, nil\n}\n"
+  }
+ },
+ {
+  "id": "p63",
+  "split": "practice",
+  "repo": "kubernetes",
+  "indexed_commit": "30d9f3a49644",
+  "to_do": "During a cluster upgrade, machines joining with temporary credentials must be able to fetch machine objects from the API. Set up the cluster role with only that read permission and bind it to the joining group, creating or refreshing both, and return any API error.",
+  "file": "cmd/kubeadm/app/cmd/phases/upgrade/apply/bootstraptoken.go",
+  "right_function": "AllowBootstrapTokensToGetNodes",
+  "right_function_file": "cmd/kubeadm/app/phases/bootstraptoken/node/tlsbootstrap.go:53",
+  "hand_written_function": "",
+  "terms": {
+   "names": [
+    "createNodeReaderRole",
+    "ensureNodeReaderRBAC",
+    "grantGroupReadAccess",
+    "ApplyJoinPermissions",
+    "createOrUpdateRoleAndBinding"
+   ],
+   "phrases": [
+    "create or update a cluster role and its binding",
+    "grant a group read-only permission on a resource",
+    "ensure access rules exist, returning any API error"
+   ],
+   "draft": "func ensureNodeReaderRBAC(ctx context.Context, client kubernetes.Interface) error {\n\trole := &rbacv1.ClusterRole{\n\t\tObjectMeta: metav1.ObjectMeta{Name: nodeReaderRole},\n\t\tRules: []rbacv1.PolicyRule{{\n\t\t\tAPIGroups: []string{\"\"},\n\t\t\tResources: []string{\"nodes\"},\n\t\t\tVerbs:     []string{\"get\"},\n\t\t}},\n\t}\n\tif err := createOrUpdateRole(ctx, client, role); err != nil {\n\t\treturn err\n\t}\n\tbinding := &rbacv1.ClusterRoleBinding{\n\t\tObjectMeta: metav1.ObjectMeta{Name: nodeReaderRole},\n\t\tRoleRef:    rbacv1.RoleRef{APIGroup: rbacv1.GroupName, Kind: \"ClusterRole\", Name: nodeReaderRole},\n\t\tSubjects:   []rbacv1.Subject{{Kind: rbacv1.GroupKind, Name: joiningGroup}},\n\t}\n\treturn createOrUpdateBinding(ctx, client, binding)\n}\n"
+  }
+ },
+ {
+  "id": "p64",
+  "split": "practice",
+  "repo": "kubernetes",
+  "indexed_commit": "30d9f3a49644",
+  "to_do": "The scheduler's command needs a starting set of flags and configuration with defaults before arguments are read. Preparing it must also make sure the core component's effective version and feature gates are registered globally, without registering them a second time.",
+  "file": "cmd/kube-scheduler/app/server.go",
+  "right_function": "NewOptions",
+  "right_function_file": "cmd/kube-scheduler/app/options/options.go:89",
+  "hand_written_function": "",
+  "terms": {
+   "names": [
+    "NewOptions",
+    "newDefaultOptions",
+    "NewSchedulerOptions",
+    "defaultCommandOptions",
+    "NewCommandConfig"
+   ],
+   "phrases": [
+    "construct command options populated with default values",
+    "register component version and feature gates once globally",
+    "build initial flag sets before parsing arguments"
+   ],
+   "draft": "var registerOnce sync.Once\n\nfunc NewOptions() (*Options, error) {\n\tregisterOnce.Do(func() {\n\t\tregistry.Register(componentName, version.Effective(), features.DefaultGate())\n\t})\n\tcfg, err := defaultConfig()\n\tif err != nil {\n\t\treturn nil, fmt.Errorf(\"loading default configuration: %w\", err)\n\t}\n\topts := &Options{Config: cfg, Flags: pflag.NewFlagSet(componentName, pflag.ContinueOnError)}\n\topts.addFlags()\n\treturn opts, nil\n}\n"
+  }
+ }
+]
