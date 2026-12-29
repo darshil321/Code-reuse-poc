@@ -96,7 +96,7 @@ def _targets(value, depth=MAX_CONDITIONS):
 
 
 def _ancestors(folder):
-    while folder:
+    while folder and folder != os.path.dirname(folder):
         yield folder
         folder = os.path.dirname(folder)
     yield ""
@@ -128,6 +128,18 @@ class Modules:
         if key not in self._found:
             self._found[key] = self._resolve(*key)
         return self._found[key]
+
+    def shortcut(self, file, path):
+        """How `file` can import the file `path` with a shortcut such as `@/lib/price`, or None."""
+        bare = re.sub(r"(/index)?(\.d)?\.\w+$", "", path)
+        for place in _ancestors(os.path.dirname(file)):
+            rules = [rules for rules in map(self._rules_of, self._configs.get(place, ())) if rules != NO_RULES]
+            found = [f"{before}{bare[len(start) : len(bare) - len(end)]}{after}" for each in rules for before, patterns in each.wild.items() if before
+                     for after, targets in patterns for start, _, end in (target.partition("*") for target in targets)
+                     if bare.startswith(start) and bare.endswith(end)]
+            if rules:
+                return next((module for module in sorted(found, key=len) if self.resolve(file, module) == path), None)
+        return None
 
     def is_own(self, module):
         return self._package(module) is not None

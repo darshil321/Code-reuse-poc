@@ -2,6 +2,7 @@
 import os
 import sqlite3
 from collections import Counter
+from functools import cached_property
 from urllib.parse import quote
 
 import numpy as np
@@ -9,6 +10,7 @@ import numpy as np
 import conf
 import version
 from bm25 import Counts, count_words
+from feature import Files
 from source import Source
 from text import tokens, words
 
@@ -151,6 +153,11 @@ class Project:
             connection.close()
         self._model_name = model_name
         self.source = Source(conf.root(name), self.sha, branch=conf.branch(name))
+
+    @cached_property
+    def files(self):
+        """Only made for projects that code is taken from or brought to."""
+        return Files(self.source.paths(), self.source.raw)
 
     def arrays(self):
         """Read from disk each time: the search index keeps them joined, a second copy would only cost memory."""

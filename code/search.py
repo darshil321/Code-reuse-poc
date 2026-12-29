@@ -3,6 +3,7 @@ from collections import Counter, defaultdict
 
 import numpy as np
 
+import sharing
 from bm25 import BM25, join
 from text import name_key, tokens
 
@@ -36,6 +37,14 @@ class Index:
 
     def lookup(self, project, path, name):
         return [self.rows[i] for i in self._by_symbol.get((project, path, name), ())]
+
+    def exported(self, project, name, module=""):
+        """path#name of what `project` exports as `name`; the one in the file that `module` ends with comes first."""
+        end = module.rstrip("/").split("/")[-1]
+        found = [row for row in self.projects[project].rows if row["exported"] and not row["in_test_dir"]
+                 and (row["name"] == name or name == "default" and end and sharing.file_name(row["path"]) == end)]
+        found.sort(key=lambda row: (sharing.file_name(row["path"]) != end, -row["users"]))
+        return [f"{row['path']}#{row['name']}" for row in found]
 
     def allowed(self, projects, hide=(), language=None):
         """Which rows may be returned. hide: (project, path, name) of functions to leave out."""

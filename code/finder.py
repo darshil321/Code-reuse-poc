@@ -8,6 +8,7 @@ import conf
 import extract
 import models
 import ranking
+import taking
 from project import IndexChanging, Project
 from search import Index
 from text import words
@@ -16,6 +17,7 @@ MAX_RESULTS = 200
 NEAR_COPY_CANDIDATES = 40
 NEAR_COPY_LINES = 200
 GRAM = 4
+IMPORT_LINES = 5  # results of the own project that say how to import them
 MIN_GRAMS = 5
 PASSAGE_FIELD_CHARS = 300
 PASSAGE_CODE_CHARS = 900
@@ -32,6 +34,18 @@ def others(index, repo):
     """The projects whose code may be shown to somebody working on `repo`."""
     hidden = conf.private() | conf.copies(repo)
     return [name for name in index.projects if name not in hidden]
+
+
+def import_line(project, name, call):
+    """How the file of an example call imports `name`, when that line works in any file of the project."""
+    if not call:
+        return None
+    path = call.rpartition(":")[0]
+    found = extract.extract(path, "\n".join(project.source.lines(path)).encode()) if extract.lang_of(path) else None
+    for module, one, local in (found or {}).get("imports", ()):
+        if one == name and local == name and not module.startswith("."):
+            return f"import {{ {name} }} from '{module}'" if extract.FAMILY[extract.lang_of(path)] == "typescript" else f"from {module} import {name}"
+    return None
 
 
 def example_call(project, symbol, near):
@@ -149,12 +163,13 @@ class Finder:
         allowed = index.allowed(projects, hidden, lang or language_of(file))
         near = file if scope == "project" else ""  # the same folder name in another project means nothing
         ranked, confidence = self.rank(index, todo, near, names, phrases, draft, allowed)
-        results = [self._describe(index, index.rows[i], near) for i in ranked[: min(k, MAX_RESULTS)]]
+        results = [self._describe(index, index.rows[i], near, scope == "project" and place < IMPORT_LINES) for place, i in enumerate(ranked[: min(k, MAX_RESULTS)])]
         return [{**result, "match": confidence if place == 0 else None} for place, result in enumerate(results)]
 
-    def _describe(self, index, row, file):
+    def _describe(self, index, row, file, with_import=False):
         owner_class = f"{row['parent']}." if row["parent"] else ""
         project = index.projects[row["project"]]
+        call = example_call(project, row["id"], file)
         return {
             "project": row["project"],
             "symbol": f"{row['path']}#{owner_class}{row['name']}",
@@ -167,7 +182,9 @@ class Finder:
             "changes_30d": row["changes_30d"],
             "owner": row["owner"],
             "package": project.components.get(row["component_id"], ""),
-            "example_call": example_call(project, row["id"], file),
+            "lines": row["end_line"] - row["line"] + 1,
+            "example_call": call,
+            "import": import_line(project, row["name"], call and call.rpartition(" ")[0]) if row["exported"] and with_import else None,
         }
 
     def near_copy(self, repo, src, lang, hide=(), top=NEAR_COPY_CANDIDATES):
@@ -193,6 +210,13 @@ class Finder:
         index = self.index(repo)
         source = index.projects[repo].source
         return [{**row, "code": source.code(row)} for row in index.lookup(repo, path, name.split(".")[-1])]
+
+    def take(self, repo, project, symbol, **options):
+        """Code of any project that may be used in `repo`; see taking.take."""
+        index = self.index(repo)
+        if project != repo and project not in others(index, repo):
+            raise LookupError(f"{project!r} is not a project whose code can be used here")
+        return taking.take(index, repo, project, symbol, **options)
 
     def status(self, repo):
         index = self.index(repo)

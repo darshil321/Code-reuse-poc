@@ -66,6 +66,10 @@ class Source:
         self._lock = threading.Lock()
         self._files = OrderedDict()
 
+    def raw(self, path):
+        """The whole text of a file, also what is no code. Lines end with \\n."""
+        return (self._readers.read(self.root, f"{self.sha}:{path}") or b"").decode("utf8", "replace").replace("\r\n", "\n")
+
     def _read(self, path):
         content = self._readers.read(self.root, f"{self.sha}:{path}")
         if content is None:
@@ -87,6 +91,11 @@ class Source:
         """The source of one symbol, at most `limit` lines."""
         last = min(row["end_line"], row["line"] - 1 + limit)
         return "\n".join(self.lines(row["path"])[row["line"] - 1 : last])
+
+    def paths(self):
+        """All files of the indexed commit."""
+        listed = subprocess.run(["git", "-C", self.root, "ls-tree", "-r", "-z", "--name-only", self.sha], capture_output=True, check=True)
+        return [path for path in listed.stdout.decode("utf8", "replace").split("\0") if path]
 
     def commits_behind(self):
         """How many commits the followed branch has that the index has not; None when git cannot tell."""

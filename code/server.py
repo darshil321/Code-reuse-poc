@@ -38,6 +38,7 @@ FUNCTIONS = {
     "find": find,
     "near_copy": lambda repo, src, lang, **options: finder().near_copy(repo, src, lang, **options),
     "show": lambda repo, symbol: finder().show(repo, symbol),
+    "take": lambda repo, project, symbol, **options: finder().take(repo, project, symbol, **options),
     "status": lambda repo: finder().status(repo),
 }
 
@@ -72,7 +73,7 @@ class Handler(BaseHTTPRequestHandler):
             return self._reply(400, {"error": f"not a valid request: {problem}"})
         try:
             self._reply(200, function(**question))
-        except (TypeError, KeyError) as problem:
+        except (TypeError, ValueError, LookupError) as problem:
             self._reply(400, {"error": str(problem)})
         except Exception as problem:  # the server has to survive one bad question
             traceback.print_exc()

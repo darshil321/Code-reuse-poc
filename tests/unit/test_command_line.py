@@ -59,22 +59,23 @@ def tool(name, **arguments):
     return {"method": "tools/call", "params": {"name": name, "arguments": arguments}}
 
 
-def test_mcp_conversation(run):
-    old = "export const a = 1;\n"
-    new = WAITING.format("return withTimeout(load(), 500);")
+def test_mcp_conversation(run, shop, work_file):
+    work_file.write_text(WAITING.format("return withTimeout(load(), 500);"))
     hello, tools, found, code, checked, unknown, wrong_repo = ask_mcp(
         run,
         {"method": "initialize", "params": {}},
         {"method": "tools/list"},
         tool("find_existing", repo="shop", need="do not hang", names=["withTimeout"], phrases=["stop waiting for a promise"]),
         tool("show_existing", repo="shop", symbol=TIMEOUT),
-        tool("check_file", repo="shop", path="src/cart/load.ts", old_code=old, new_code=new, must_call=TIMEOUT),
+        tool("check_file", path=WORK_FILE, must_call=TIMEOUT),
         {"method": "nothing"},
         tool("find_existing", repo="nope", need="x", names=["x"], phrases=["x"]),
+        folder=shop[0],
     )
     assert hello["result"]["serverInfo"]["name"] == "code-graph"
-    assert [item["name"] for item in tools["result"]["tools"]] == ["find_existing", "show_existing", "check_file"]
-    assert found["result"]["content"][0]["text"].startswith("MATCH: ") and TIMEOUT in found["result"]["content"][0]["text"]
+    assert [item["name"] for item in tools["result"]["tools"]] == ["find_existing", "bring_here", "show_existing", "check_file"]
+    assert "bring_here" in hello["result"]["instructions"]
+    assert found["result"]["content"][0]["text"].startswith("IN THIS PROJECT\nMATCH: ") and TIMEOUT in found["result"]["content"][0]["text"]
     assert "Promise.race" in code["result"]["content"][0]["text"]
     assert checked["result"]["content"][0]["text"].startswith("OK")
     assert unknown["error"]["code"] == -32601
@@ -140,9 +141,10 @@ def test_todo_without_a_server_explains_itself(run, work_file):
     assert status == 1 and "is server.py running" in output and "Traceback" not in output
 
 
-def test_check_catches_a_renamed_copy(run, shop):
+def test_check_catches_a_renamed_copy(run, shop, work_file):
     copy = (shop[0] / "src/async/withTimeout.ts").read_text().replace("withTimeout", "raceDeadline")
-    answer, = ask_mcp(run, tool("check_file", repo="shop", path="src/cart/new.ts", old_code="", new_code=copy))
+    work_file.write_text(copy)
+    answer, = ask_mcp(run, tool("check_file", path=WORK_FILE), folder=shop[0])
     assert answer["result"]["content"][0]["text"].startswith("NOT OK") and "near copy" in answer["result"]["content"][0]["text"]
 
 
