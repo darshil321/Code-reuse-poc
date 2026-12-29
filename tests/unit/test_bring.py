@@ -94,9 +94,9 @@ def test_changes_are_made_everywhere_or_refused():
         bring.changed(["f(a)"], [{"old": "", "new": "g"}])
 
 
-@pytest.mark.parametrize("project, lines", [("acme-shop", [1, 3]), ("web", []), ("gmg-web", [5])])
+@pytest.mark.parametrize("project, lines", [("acme-shop", [1, 3]), ("web", []), ("gmg-web", [5, 7, 8])])
 def test_names_of_the_other_client_are_found(project, lines):
-    assert bring.mentions("// Acme wants this\nconst a = 1\nconst url = 'acme-shop.com'\nconst web = 2\nconst gmgTheme = 1\nconst segmgent = 1\n", project) == lines
+    assert bring.mentions("// Acme wants this\nconst a = 1\nconst url = 'acme-shop.com'\nconst web = 2\nconst gmgTheme = 1\nconst segmgent = 1\nconst useGmg = 1\nconst isGMGShop = 1\n", project) == lines
 
 
 def test_only_new_files_inside_the_project_are_written(tmp_path):
