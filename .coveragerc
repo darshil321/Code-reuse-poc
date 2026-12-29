@@ -3,9 +3,8 @@ source = code
 concurrency = multiprocessing,thread
 patch = subprocess
 parallel = true
-# optional tools that need scip-typescript, a Go toolchain or a Postgres server
+# optional tools that need scip-typescript or a Postgres server
 omit =
-    */exact_go.py
     */exact_scip.py
     */scip_tsconfig.py
     */to_postgres.py

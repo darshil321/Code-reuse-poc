@@ -20,7 +20,7 @@ for ln in open(tsv):
     refs.add((sf,s,d)); L=lines(sf); t=L[l-1][col:] if l<=len(L) else ""
     if re.match(r"[\w$]+\s*(<[^()]*>)?\s*\(",t) or (col and L[l-1][col-1:col]=="<"): calls.setdefault((sf,s,d),l)
 g=defaultdict(set); fl={r[0] for r in refs}
-for sf,s,d,h in c.execute("select src_file,src_symbol,dst_symbol,how from edge where kind='calls' and how not in('scip','gotypes')"):
+for sf,s,d,h in c.execute("select src_file,src_symbol,dst_symbol,how from edge where kind='calls' and how!='scip'"):
     if sf in fl: g[h].add((sf,s,d))
 print(repo,"references to stored symbols",len(refs),"of which calls",len(calls),"references to things not stored (types, fields, locals)",un)
 for h,x in sorted(g.items()): print(f"  guessed by {h:13s}{len(x):7d} right {len(x&refs)/len(x):.1%}")

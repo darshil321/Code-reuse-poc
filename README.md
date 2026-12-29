@@ -156,7 +156,7 @@ The biggest step is the query, not the graph. The agent first writes 4 to 6 name
 
 ## How good the links are
 
-Guessed links were compared with exact ones: SCIP for Backstage (TypeScript), Go's own type checker for Kubernetes.
+Guessed links were compared with exact ones: SCIP for Backstage (TypeScript), Go's own type checker for Kubernetes. The small Go program that did the second one was removed on 29 December 2026.
 
 | How the link was guessed | Backstage, right | Kubernetes, right |
 |---|---|---|
@@ -287,7 +287,7 @@ With 13 projects and 342,000 functions loaded, about what 300 such projects woul
 
 `graph.py list` shows how far each index is behind its repo and which projects are private. Indexes and models are kept next to the code; set `CODE_GRAPH_HOME` and `CODE_GRAPH_MODELS` to keep them elsewhere. The server listens on port 8765 of this machine only; `CODE_INDEX_PORT` changes it, for the server and for the tools that call it.
 
-**Exact links, optional.** For TypeScript run `scip_tsconfig.py`, then `scip-typescript`, `scip_dump.mjs` and `exact_scip.py`. For Go run `goexact` and `exact_go.py`. **Postgres:** run `schema_postgres.sql`, then `to_postgres.py`.
+**Exact links, optional.** For TypeScript run `scip_tsconfig.py`, then `scip-typescript`, `scip_dump.mjs` and `exact_scip.py`. **Postgres:** run `schema_postgres.sql`, then `to_postgres.py`.
 
 ## Check it
 
