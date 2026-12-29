@@ -4,6 +4,7 @@ import threading
 
 from meaning import reranking
 from search.finder import Finder
+from spanner.address import is_shared
 
 _finder = None
 _finder_lock = threading.Lock()
@@ -13,8 +14,14 @@ def finder():
     global _finder
     with _finder_lock:
         if _finder is None:
-            _finder = Finder(reranker=reranking.load_reranker())
+            _finder = _shared_finder() if is_shared() else Finder(reranker=reranking.load_reranker())
         return _finder
+
+
+def _shared_finder():
+    from spanner.connection import shared_finder  # needs Google's library, which nobody else has to install
+
+    return shared_finder()
 
 
 FUNCTIONS = {

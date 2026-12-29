@@ -2,6 +2,7 @@
 
 from settings import conf, private
 from settings.locks import config_lock, write_config
+from spanner.address import is_shared
 
 
 def set_private(name, wanted):
@@ -14,7 +15,15 @@ def set_private(name, wanted):
         groups = private.mark(config, name) if wanted else private.share(config.get("private", []), name)
         write_config({**config, "private": groups, "private_asked": config.get("private_asked", 0) + 1})
         changed = conf.private() ^ before
+    if is_shared():
+        _tell_the_shared_index(None if wanted else name)
     print(
         ", ".join(sorted(changed | {name})),
         "searched only from inside" if wanted else "shown to people working on other projects",
     )
+
+
+def _tell_the_shared_index(shared_again):
+    from spanner.connection import bring_privacy
+
+    bring_privacy(shared_again)

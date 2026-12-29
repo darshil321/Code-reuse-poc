@@ -239,7 +239,7 @@ Kibana, Sentry, Grafana, Kubernetes, Airflow, Beam, Backstage, Medusa.
 
 ## Run it on your own repos
 
-Needs git and Python 3.11 or newer (tested on 3.13). It reads the repo through git and does not run or install anything in it. The `models` step downloads about 180 MB from Hugging Face, once; after that nothing leaves your machine.
+Needs git and Python 3.11 or newer (tested on 3.13). It reads the repo through git and does not run or install anything in it. The `models` step downloads about 180 MB from Hugging Face, once; after that nothing leaves your machine, unless you set up the shared index below.
 
 ```
 python3 -m venv .venv && source .venv/bin/activate
@@ -287,6 +287,52 @@ With 13 projects and 342,000 functions loaded, about what 300 such projects woul
 
 `graph.py list` shows how far each index is behind its repo and which projects are private. Indexes and models are kept next to the code; set `CODE_GRAPH_HOME` and `CODE_GRAPH_MODELS` to keep them elsewhere. The server listens on port 8765 of this machine only; `CODE_INDEX_PORT` changes it, for the server and for the tools that call it.
 
+## One shared index for millions of functions, on Spanner
+
+The index above lies in the memory of one machine: about 4 GB for every million functions, on each machine that searches. With `CODE_GRAPH_SPANNER` set, all projects are in one Google Spanner database instead, and the server keeps nothing per function. The search, its ranking, the labels and the agent's tools are the same.
+
+**It has not run on a real Spanner yet.** What was checked is listed under "What is checked" below.
+
+```
+python3 -m pip install -r spanner/requirements.txt
+export CODE_GRAPH_SPANNER=my-project/my-instance/code      # project/instance/database
+python3 shared.py setup                                    # makes the database and its tables
+python3 graph.py sync ~/projects                           # indexes here as before, then sends what changed
+python3 shared.py vectors                                  # once, when the first projects are in
+python3 server.py                                          # answers from Spanner
+```
+
+Without a Google account, on a laptop with Docker, in Google's free emulator. It forgets everything when it stops:
+
+```
+docker run -p 9010:9010 gcr.io/cloud-spanner-emulator/emulator
+export SPANNER_EMULATOR_HOST=localhost:9010 CODE_GRAPH_SPANNER=test-project/test-instance/code
+python3 -m pytest spanner/tests        # the same questions to the emulator and to the stand-in that the tests use
+```
+
+**On Google Cloud** the instance has to be of the Enterprise edition, because word search, search by meaning and the graph need it. Sign in once with `gcloud auth application-default login`. A free trial instance has all three. An instance costs money from the moment it exists, so `setup` makes only the database, never the instance.
+
+| Command | What it does |
+| --- | --- |
+| `shared.py publish [NAME]` | sends what changed in the projects indexed here; `graph.py sync` and `watch` do it by themselves |
+| `shared.py vectors` | makes the vector indexes; run it again when much of the code is new, because Spanner does not regroup vectors by itself |
+| `shared.py list` | which projects are in it |
+| `shared.py remove NAME` | takes one out; `graph.py remove` only forgets it on this machine |
+
+**How a question is answered.** All lists of one question (names, words, words of the code, meaning) are one query. Spanner's own word score does not know how rare a word is in your code, so the server weighs the words itself, lets Spanner pick 300 functions, and puts those in order with the same formula as before. In the own project every vector is compared. Over all other projects the vector index is used, which is faster and can miss a few.
+
+**What a commit costs.** Only functions and links that changed are written. A project goes on answering from its old index until the last step. A machine that indexes and a machine that serves can be two different ones.
+
+**What Google gets.** Names, paths, signatures, comments, owners from CODEOWNERS, the words of the code and the vectors. Not the code itself: it is read from git, and the server makes a copy of a GitHub repo when somebody reads code that is not on its machine. Ask before you publish code of a client.
+
+**Private** projects are marked in the shared index before anything of them is sent. One machine can make a project private for everybody; only `graph.py share NAME` undoes it. As before this hides results. It is not access control: whoever may read the database can read all of it.
+
+**What is checked.**
+
+- On a stand-in for Spanner that lives in memory, with the 8 big repos and the benchmark's 114 questions, asked with search terms in the project itself: the right function was in the top 5 for 86 of them, and for 87 with the index in memory. This was with a simple stand-in for the embedding model and without the reranker, so read it as a comparison of the two, not as a score.
+- The tables and every query pass a checker for Spanner's grammar.
+- Not checked: speed, cost and the vector index at millions of functions, on a real instance. That is the next thing to measure.
+
 **Exact links, optional.** For TypeScript run `python3 -m optional.scip_tsconfig`, then `scip-typescript`, `optional/scip_dump.mjs` and `python3 -m optional.exact_scip`. **Postgres:** run `optional/schema_postgres.sql`, then `python3 -m optional.to_postgres`. All from `code/`.
 
 ## Check it
@@ -298,13 +344,13 @@ python3 benchmark/run.py --repo sentry --split dev --out /tmp/ranks/new
 python3 benchmark/report.py /tmp/ranks/new
 ```
 
-The 380 tests take about three minutes. Only two of them need the models, and are skipped without them. The benchmark needs the repo indexed at the commit named in `questions.csv`. Set weights on `dev` and `practice` only, and score `test` once at the end.
+The 434 tests take about three minutes. Two of them need the models and four files need `spanner/requirements.txt` or the emulator; they are skipped without. The benchmark needs the repo indexed at the commit named in `questions.csv`. Set weights on `dev` and `practice` only, and score `test` once at the end.
 
 **House rules.** No file has more than 80 lines and no folder more than 10 files; a test fails otherwise. A file reads from top to bottom: a function stands above the smaller ones it calls. Only a few files that hold small helpers for the whole tool have the most basic one first. The tests of a folder are in its own `tests/`.
 
 ## What is in the folder
 
-The programs you start are directly in `code/`: `graph.py` (index and keep up to date), `server.py`, `find_existing.py`, `mcp_server.py`, `todo.py` and `hook.py`. `step.py` is started by `graph.py`. Each is short and calls the folders below, which are listed in the order in which a repo goes through them.
+The programs you start are directly in `code/`: `graph.py` (index and keep up to date), `server.py`, `find_existing.py`, `mcp_server.py`, `todo.py`, `hook.py` and `shared.py` (the shared index). `step.py` is started by `graph.py`. Each is short and calls the folders below, which are listed in the order in which a repo goes through them.
 
 | Folder in `code/` | What it does |
 | --- | --- |
@@ -319,6 +365,7 @@ The programs you start are directly in `code/`: `graph.py` (index and keep up to
 | `search/` | from a request to a short list of functions; `finder.py` is one question from start to end, `ranking/` has all weights and the label |
 | `bring/` | bring code of one project into another, with all it needs |
 | `agent/` | what a coding agent uses: `server/`, `mcp/`, `todo/`, `check/`, and the `texts/` it reads |
+| `spanner/` | the shared index: its tables (`schema/`), sending a project to it (`publishing/`), asking it (`store/`) and searching it (`searching/`) |
 | `optional/` | exact links and Postgres |
 | `testing/` | small repos and stand-ins that all tests share |
 

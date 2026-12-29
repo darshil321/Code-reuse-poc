@@ -8,6 +8,7 @@ from projects.github import left_over
 from projects.names import choose
 from settings import conf, version
 from settings.locks import run_lock
+from spanner.address import is_shared
 
 
 def sync(folder=None, organisation=None, owner=None, seen=None):
@@ -25,6 +26,7 @@ def sync(folder=None, organisation=None, owner=None, seen=None):
         outcomes = _refresh_all([*mirrors, *here], owner, problems)
         if organisation:
             _say_what_is_left_over(organisation, heads)
+        problems += _publish()
     up_to_date = outcomes.count(False) + len(settled)
     print(f"{outcomes.count(True)} indexed, {up_to_date} already up to date, {len(problems)} failed", flush=True)
     return problems
@@ -39,6 +41,18 @@ def _refresh_all(roots, owner, problems):
         except Exception as problem:  # whatever is wrong with one repo is reported, and the next one gets its turn
             problems.append(f"{name}: {problem}")
     return outcomes
+
+
+def _publish():
+    """Bring the shared index up to date too, where there is one."""
+    if not is_shared():
+        return []
+    from spanner.connection import publish_all
+
+    try:
+        return publish_all()
+    except Exception as problem:  # the index on this machine is ready all the same; the next run sends what is missing
+        return [f"the shared index: {problem}"]
 
 
 def _say_what_is_left_over(organisation, heads):
