@@ -2,8 +2,8 @@
 
 import pytest
 
-from agent.server import functions
 from testing.programs import run_program, running_server
+from tools.server import functions
 
 WORK_FILE = "src/cart/load.ts"
 

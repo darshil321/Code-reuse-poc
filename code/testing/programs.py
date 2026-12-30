@@ -8,13 +8,13 @@ import threading
 from contextlib import contextmanager
 from http.server import ThreadingHTTPServer
 
-from agent.server.handler import Handler
 from testing.place import CODE
+from tools.server.handler import Handler
 
 
 @contextmanager
 def running_server():
-    """The port of a server that answers from the finder of agent/server/functions.py."""
+    """The port of a server that answers from the finder of tools/server/functions.py."""
     http = ThreadingHTTPServer(("127.0.0.1", 0), Handler)
     threading.Thread(target=http.serve_forever, daemon=True).start()
     yield http.server_port

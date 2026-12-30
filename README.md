@@ -318,7 +318,7 @@ The programs you start are directly in `code/`: `graph.py` (index and keep up to
 | `meaning/` | the two small models |
 | `search/` | from a request to a short list of functions; `finder.py` is one question from start to end, `ranking/` has all weights and the label |
 | `bring/` | bring code of one project into another, with all it needs |
-| `agent/` | what a coding agent uses: `server/`, `mcp/`, `todo/`, `check/`, and the `texts/` it reads |
+| `tools/` | what a coding agent such as Claude Code connects to; there is no agent in here: `server/`, `mcp/`, `todo/`, `check/`, and the `texts/` it reads |
 | `optional/` | exact links and Postgres |
 | `testing/` | small repos and stand-ins that all tests share |
 

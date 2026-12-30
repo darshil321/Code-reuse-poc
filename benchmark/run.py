@@ -48,7 +48,7 @@ def read_arguments():
 def load_finder(args):
     """The search of the copy in --code, as its server holds it."""
     sys.path.insert(0, str(Path(args.code).resolve()))
-    from agent.server import follow, functions
+    from tools.server import follow, functions
 
     if args.working_in:
         follow.load_projects()
