@@ -5,7 +5,7 @@ existing function (or has a recorded reason). In .claude/settings.json:
 
 import sys
 
-from agent.todo.gate import why_blocked
+from tools.todo.gate import why_blocked
 
 BLOCK = 2  # the exit code that tells Claude Code to stop the edit
 

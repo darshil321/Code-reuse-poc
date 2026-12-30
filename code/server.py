@@ -4,10 +4,10 @@ import sys
 import threading
 from http.server import ThreadingHTTPServer
 
-from agent.server import functions
-from agent.server.follow import follow_changes, last_change, load_projects
-from agent.server.handler import Handler
 from settings import conf
+from tools.server import functions
+from tools.server.follow import follow_changes, last_change, load_projects
+from tools.server.handler import Handler
 
 
 def main():

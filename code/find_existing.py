@@ -4,8 +4,8 @@
 import argparse
 import sys
 
-from agent import client
-from agent.texts.search import find_everywhere
+from tools import client
+from tools.texts.search import find_everywhere
 
 
 def main():

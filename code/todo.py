@@ -11,12 +11,12 @@ todo.py status"""
 
 import sys
 
-from agent.client import ServerError
-from agent.todo import choose, plan
-from agent.todo.arguments import parse_arguments
-from agent.todo.store import Store
-from agent.todo.submit import submit
 from settings.conf import UnknownRepo
+from tools.client import ServerError
+from tools.todo import choose, plan
+from tools.todo.arguments import parse_arguments
+from tools.todo.store import Store
+from tools.todo.submit import submit
 
 COMMANDS = {
     "add": plan.add,
